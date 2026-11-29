@@ -161,7 +161,7 @@ const CAST = {
   'pengemas':         {name:'Hina',   role:'Pengemas',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
   'manajer-rilis':    {name:'Daichi', role:'Manajer rilis',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
   'arsiparis':        {name:'Kaito',  role:'Arsiparis',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
-  'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x4a2c1d, style:'bob',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses'},
+  'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x4a2c1d, style:'bob',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -449,9 +449,14 @@ function drawFace(cv, cast, state) {
   c.clearRect(0, 0, W, H);
   const L = W * 0.33, R = W * 0.67, Y = H * 0.5, ink = '#2b2238';
   c.lineCap = 'round'; c.lineJoin = 'round';
-  c.fillStyle = 'rgba(255,150,180,.55)';
-  c.beginPath(); c.ellipse(W * 0.22, H * 0.72, 30, 14, 0, 0, 7); c.fill();
-  c.beginPath(); c.ellipse(W * 0.78, H * 0.72, 30, 14, 0, 0, 7); c.fill();
+  const cute = !!cast.cute; // wajah imut (Kiya): mata besar berkilau, pipi merah, mulut kucing
+  c.fillStyle = cute ? 'rgba(255,120,160,.7)' : 'rgba(255,150,180,.55)';
+  c.beginPath(); c.ellipse(W * 0.22, H * 0.72, cute ? 34 : 30, cute ? 18 : 14, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(W * 0.78, H * 0.72, cute ? 34 : 30, cute ? 18 : 14, 0, 0, 7); c.fill();
+  if (cute) { // garis malu-malu di pipi
+    c.strokeStyle = 'rgba(214,70,110,.8)'; c.lineWidth = 3.5;
+    for (const cx of [W * 0.22, W * 0.78]) for (const d of [-12, 0, 12]) { c.beginPath(); c.moveTo(cx + d - 4, H * 0.72 + 6); c.lineTo(cx + d + 4, H * 0.72 - 6); c.stroke(); }
+  }
   c.strokeStyle = ink; c.lineWidth = 9;
   const arc = (x, up) => { c.beginPath(); c.arc(x, Y + (up ? 14 : -10), 24, up ? Math.PI * 1.15 : Math.PI * 0.15, up ? Math.PI * 1.85 : Math.PI * 0.85); c.stroke(); };
   if (state === 'done') { arc(L, true); arc(R, true); }
@@ -463,20 +468,27 @@ function drawFace(cv, cast, state) {
     for (const x of [L, R]) { c.beginPath(); c.moveTo(x - 18, Y - 18); c.lineTo(x + 18, Y + 18); c.moveTo(x + 18, Y - 18); c.lineTo(x - 18, Y + 18); c.stroke(); }
   } else {
     for (const x of [L, R]) {
-      c.fillStyle = ink; c.beginPath(); c.ellipse(x, Y, 26, 36, 0, 0, 7); c.fill();
-      c.fillStyle = cast.eye; c.beginPath(); c.ellipse(x, Y + 7, 20, 26, 0, 0, 7); c.fill();
-      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x - 9, Y - 13, 9, 11, 0, 0, 7); c.fill();
-      c.beginPath(); c.arc(x + 9, Y + 15, 4.5, 0, 7); c.fill();
-      if (state === 'working') { c.strokeStyle = ink; c.lineWidth = 6; c.beginPath(); c.moveTo(x - 26, Y - 44); c.lineTo(x + 22, Y - 50); c.stroke(); }
+      const ew = cute ? 30 : 26, eh = cute ? 40 : 36;
+      c.fillStyle = ink; c.beginPath(); c.ellipse(x, Y, ew, eh, 0, 0, 7); c.fill();
+      c.fillStyle = cast.eye; c.beginPath(); c.ellipse(x, Y + 7, ew - 6, eh - 10, 0, 0, 7); c.fill();
+      if (cute) { c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(x, Y + 20, ew - 12, 10, 0, 0, 7); c.fill(); }
+      c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x - 9, Y - 13, cute ? 12 : 9, cute ? 14 : 11, 0, 0, 7); c.fill();
+      c.beginPath(); c.arc(x + 9, Y + 15, cute ? 6 : 4.5, 0, 7); c.fill();
+      if (cute) { c.beginPath(); c.arc(x + 12, Y - 4, 3, 0, 7); c.fill(); }
+      if (state === 'working' && !cute) { c.strokeStyle = ink; c.lineWidth = 6; c.beginPath(); c.moveTo(x - 26, Y - 44); c.lineTo(x + 22, Y - 50); c.stroke(); }
       if (cast.lashes) { const o = x < W / 2 ? -1 : 1; c.strokeStyle = ink; c.lineWidth = 6; c.beginPath(); c.moveTo(x + o * 22, Y - 24); c.lineTo(x + o * 36, Y - 34); c.moveTo(x + o * 26, Y - 14); c.lineTo(x + o * 40, Y - 20); c.stroke(); }
     }
   }
-  if (cast.acc === 'glasses') { c.strokeStyle = ink; c.lineWidth = 6; c.beginPath(); c.arc(L, Y, 40, 0, 7); c.stroke(); c.beginPath(); c.arc(R, Y, 40, 0, 7); c.stroke(); c.beginPath(); c.moveTo(L + 40, Y); c.lineTo(R - 40, Y); c.stroke(); }
+  if (cast.acc === 'glasses') { c.strokeStyle = cute ? '#c46d86' : ink; c.lineWidth = cute ? 4 : 6; const gr = cute ? 43 : 40; c.beginPath(); c.arc(L, Y, gr, 0, 7); c.stroke(); c.beginPath(); c.arc(R, Y, gr, 0, 7); c.stroke(); c.beginPath(); c.moveTo(L + gr, Y); c.lineTo(R - gr, Y); c.stroke(); }
   c.strokeStyle = '#a33a52'; c.fillStyle = '#c2405e'; c.lineWidth = 7;
   const my = H * 0.86;
   if (state === 'done') { c.beginPath(); c.moveTo(W / 2 - 26, my - 8); c.quadraticCurveTo(W / 2, my + 34, W / 2 + 26, my - 8); c.closePath(); c.fill(); }
   else if (state === 'rejected') { c.beginPath(); c.moveTo(W / 2 - 20, my + 8); c.quadraticCurveTo(W / 2, my - 12, W / 2 + 20, my + 8); c.stroke(); }
   else if (state === 'error') { c.beginPath(); c.ellipse(W / 2, my, 12, 15, 0, 0, 7); c.fill(); }
+  else if (cute) { // mulut kucing "ω"
+    c.lineWidth = 6; c.beginPath(); c.arc(W / 2 - 10, my - 4, 10, Math.PI * 0.1, Math.PI * 0.95); c.stroke();
+    c.beginPath(); c.arc(W / 2 + 10, my - 4, 10, Math.PI * 0.05, Math.PI * 0.9); c.stroke();
+  }
   else if (state === 'working') { c.beginPath(); c.moveTo(W / 2 - 14, my); c.lineTo(W / 2 + 14, my); c.stroke(); }
   else { c.beginPath(); c.moveTo(W / 2 - 16, my - 3); c.quadraticCurveTo(W / 2, my + 10, W / 2 + 16, my - 3); c.stroke(); }
 }
