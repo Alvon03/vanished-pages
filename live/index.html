@@ -85,7 +85,11 @@
     font-size:12px;font-weight:700;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .feed{position:fixed;right:12px;top:118px;bottom:132px;width:290px;background:#ffffffd9;backdrop-filter:blur(8px);border-radius:16px;
     padding:10px;box-shadow:0 6px 24px #a58bd026;display:flex;flex-direction:column;gap:6px;overflow-y:auto;transition:transform .3s}
-  .feed h3{margin:0 0 2px;font-size:12.5px}
+  .feed h3{margin:0 0 2px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .feed .minb{border:0;background:#f1ecfb;color:var(--ink);border-radius:8px;width:26px;height:22px;font:inherit;font-weight:900;cursor:pointer;line-height:1}
+  .feed .minb:hover{background:#e4dbf7}
+  .feed.mini{bottom:auto;overflow:hidden;width:180px}
+  .feed.mini>:not(h3){display:none}
   .msg{display:flex;gap:6px;font-size:11.5px;align-items:flex-start}
   .av{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:10.5px;display:grid;place-items:center}
   .tx{background:#fff;border-radius:3px 11px 11px 11px;padding:5px 8px;flex:1;box-shadow:0 1px 5px #0000000b}
@@ -98,6 +102,7 @@
     .feed{top:auto;bottom:132px;left:12px;right:12px;width:auto;height:40%;transform:translateY(calc(100% + 170px))}
     .feed.open{transform:none}
     .tog{display:block;top:auto;bottom:84px}
+    .feed .minb{display:none}.feed.mini{bottom:132px;width:auto}.feed.mini>:not(h3){display:flex}
     .chips{display:none}.chips.mini{display:flex}
     .bub{max-width:120px;font-size:9.5px;padding:4px 7px}.nm{font-size:9.5px}.nm small{display:none}.now{bottom:74px;font-size:11px}
     .hint{display:none}
@@ -1015,7 +1020,8 @@ function apply(d) {
   lastUploads = t.uploads || 0;
   booted = true;
 
-  $('feed').innerHTML = '<h3>💬 Obrolan kerja</h3>' + ((d.log || []).slice().reverse().map((m) => {
+  const mini = $('feed').classList.contains('mini');
+  $('feed').innerHTML = '<h3><span>💬 Obrolan kerja</span><button class="minb" title="' + (mini ? 'Tampilkan obrolan' : 'Kecilkan obrolan') + '">' + (mini ? '▢' : '–') + '</button></h3>' + ((d.log || []).slice().reverse().map((m) => {
     const c = CAST[m.agent]; const nm = c ? c.name : 'Sistem';
     return `<div class="msg ${m.kind}"><div class="av" style="background:${c ? hex(c.outfit) : '#9b8fc0'}">${nm[0]}</div><div class="tx"><b>${esc(nm)}</b><em>${ago(m.t)}</em><br>${esc(m.text)}</div></div>`;
   }).join('') || '<div style="font-size:12px;color:#8a7fa3">Belum ada aktivitas.</div>');
@@ -1136,6 +1142,14 @@ async function tick() {
   catch { if (++fails >= 2) { $('demo').style.display = 'block'; if (API && !KEY) $('demo').textContent = 'Kunci akses belum ada: buka link khusus dari Claude sekali.'; apply(demoData()); } }
 }
 $('tog').onclick = () => $('feed').classList.toggle('open');
+// Desktop: obrolan kerja bisa dikecilkan (diingat di browser ini)
+try { if (localStorage.getItem('vonkFeedMini') === '1') $('feed').classList.add('mini'); } catch {}
+$('feed').addEventListener('click', (e) => {
+  const b = e.target.closest('.minb'); if (!b) return;
+  const mini = $('feed').classList.toggle('mini');
+  b.textContent = mini ? '▢' : '–'; b.title = mini ? 'Tampilkan obrolan' : 'Kecilkan obrolan';
+  try { localStorage.setItem('vonkFeedMini', mini ? '1' : '0'); } catch {}
+});
 setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('id-ID'); }, 1000);
 drawBoard(null);
 await tick();
