@@ -161,7 +161,7 @@ const CAST = {
   'pengemas':         {name:'Hina',   role:'Pengemas',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
   'manajer-rilis':    {name:'Daichi', role:'Manajer rilis',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
   'arsiparis':        {name:'Kaito',  role:'Arsiparis',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
-  'keuangan':         {name:'Sari',   role:'CFO / Keuangan',   hair:0x4a2c1d, style:'bob',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses'},
+  'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x4a2c1d, style:'bob',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses'},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -653,8 +653,8 @@ ROWS.forEach((row, r) => row.forEach((key, i) => {
   agents[key] = makeAgent(key, x, z);
 }));
 agents['ceo'] = makeAgent('ceo', -9.95, -5.9); // Kenny di ruang kaca
-agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Sari (CFO) di meja divisi Keuangan
-{ // papan nama divisi di atas meja Sari
+agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Kiya (CFO) di meja divisi Keuangan
+{ // papan nama divisi di atas meja Kiya
   const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#2fbf8f'; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText('KEUANGAN', w / 2, 62); });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, -3.75); scene.add(sg);
 }
@@ -1045,7 +1045,7 @@ const EXAMPLES = {
 let ARAHAN = [], bossKey = null;
 function renderBossList() {
   const mine = ARAHAN.filter((x) => x.agent === bossKey);
-  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Sari:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
+  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Kiya:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
     : '<div style="font-size:12px;color:#8a7fa3">Belum ada arahan aktif.</div>';
   $('bossList').querySelectorAll('button').forEach((b) => b.onclick = () => sendBoss('hapus', b.dataset.id));
 }
@@ -1057,7 +1057,7 @@ function openBoss(key) {
   for (const id of ['bossText', 'bossSend', 'bossChips', 'bossList']) $(id).style.display = ceo || keu ? 'none' : '';
   $('bossGo').style.display = keu ? 'none' : '';
   const K = LAST.keuangan;
-  $('bossHint').textContent = keu ? (K ? 'Sari (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Sari (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
+  $('bossHint').textContent = keu ? (K ? 'Kiya (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Kiya (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
     : ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
     : fixed ? c.name + ' bekerja dengan aturan tetap (bukan AI). Arahan dicatat, tapi belum bisa dipakai otomatis.'
     : ROUTE[key] ? c.name + ' dijalankan kode; arahanmu diteruskan ke ' + CAST[ROUTE[key]].name + ' (' + CAST[ROUTE[key]].role + ').'
