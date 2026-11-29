@@ -156,6 +156,7 @@ const CAST = {
   'pengemas':         {name:'Hina',   role:'Pengemas',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
   'manajer-rilis':    {name:'Daichi', role:'Manajer rilis',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
   'arsiparis':        {name:'Kaito',  role:'Arsiparis',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
+  'keuangan':         {name:'Sari',   role:'CFO / Keuangan',   hair:0x4a2c1d, style:'bob',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses'},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -337,7 +338,7 @@ const shelf = box(1.8, 2.4, 0.42, 0x5a4636, -9.9, 1.2, -6.95, { outline: 0.015 }
 for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) box(0.12, 0.38, 0.3, [0xff7eb6, 0x7aa7ff, 0xffd166, 0x7fd1a0, 0x9b7bff][(r + i) % 5], -10.55 + i * 0.32, 0.35 + r * 0.55, -6.8);
 
 // ================= Zona divisi berikutnya (segera): Analitik YouTube & Keuangan =================
-for (const [z, label, col] of [[-6.0, 'ANALITIK', 0x7aa7ff], [-4.2, 'KEUANGAN', 0x2fbf8f]]) {
+for (const [z, label, col] of [[-6.0, 'ANALITIK', 0x7aa7ff]]) {
   box(1.6, 0.08, 0.9, 0xf4f4f2, 10.1, 0.86, z, { outline: 0.02 });
   box(0.06, 0.82, 0.8, 0x23252f, 9.35, 0.41, z); box(0.06, 0.82, 0.8, 0x23252f, 10.85, 0.41, z);
   const ch = mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 18), toon(col), { outline: 0.04 }); ch.position.set(10.1, 0.5, z - 0.75); scene.add(ch);
@@ -641,12 +642,17 @@ function burst(pos) {
 // ================= Tata letak kantor =================
 const agents = {};
 const DX = 3.1, DZ = 3.2;
-const ALL = [...ORDER, 'ceo']; // semua karakter yang hidup di kantor (CEO tidak ikut jalur produksi)
+const ALL = [...ORDER, 'ceo', 'keuangan']; // semua karakter yang hidup di kantor (CEO & Keuangan tidak ikut jalur produksi)
 ROWS.forEach((row, r) => row.forEach((key, i) => {
   const x = (i - (row.length - 1) / 2) * DX, z = (r - 1) * DZ - 0.6;
   agents[key] = makeAgent(key, x, z);
 }));
 agents['ceo'] = makeAgent('ceo', -9.95, -5.9); // Kenny di ruang kaca
+agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Sari (CFO) di meja divisi Keuangan
+{ // papan nama divisi di atas meja Sari
+  const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#2fbf8f'; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText('KEUANGAN', w / 2, 62); });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, -3.75); scene.add(sg);
+}
 // Jalur produksi di lantai (garis bercahaya yang menghubungkan meja sesuai urutan kerja)
 const pathPts = ORDER.map((k) => new THREE.Vector3(agents[k].root.position.x, 0.04, agents[k].root.position.z + 1.35));
 const curve = new THREE.CatmullRomCurve3(pathPts, false, 'catmullrom', 0.2);
@@ -705,7 +711,7 @@ const ACT = {
 const seatOf = (a) => new THREE.Vector3(a.root.position.x, 0, a.root.position.z - 0.22);
 const behindOf = (a) => new THREE.Vector3(a.root.position.x, 0, a.root.position.z - 1.1);
 // Jalan keluar dari meja: agen biasa lewat belakang kursi; Kenny lewat pintu ruang kaca
-const exitOf = (a) => a.key === 'ceo' ? [V(-8.75, -6.15), V(-8.75, -2.1)] : [behindOf(a)];
+const exitOf = (a) => a.key === 'ceo' ? [V(-8.75, -6.15), V(-8.75, -2.1)] : a.key === 'keuangan' ? [V(8.95, -4.95)] : [behindOf(a)];
 const DEMO_SPEED = DEMO ? 0.35 : 1;
 const SIM = Math.max(1, Number(new URLSearchParams(location.search).get('sim')) || 1); // ?sim=8 mempercepat (untuk uji)
 
@@ -974,15 +980,19 @@ function animate() {
 let booted = false;
 let lastPacketAgent = null, lastUploads = null, lastBoardSig = '';
 function deskTop(key) { const p = agents[key].root.position; return new THREE.Vector3(p.x, 2.0, p.z + 0.6); }
+let LAST = {};
+const rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 function apply(d) {
+  LAST = d;
   const alive = d.heartbeat && Date.now() - new Date(d.heartbeat) < 120000;
   const anyWork = ORDER.some((k) => d.agents?.[k]?.state === 'working');
   $('live').className = 'live' + (alive && anyWork ? ' on' : '');
   $('liveText').textContent = alive && anyWork ? 'LIVE · PRODUKSI' : alive ? 'ONLINE · MENUNGGU' : 'ISTIRAHAT';
   const t = d.today || {};
-  $('chips').innerHTML = [['US$' + (t.usd || 0).toFixed(2), 'biaya hari ini'], [t.scripts || 0, 'naskah'], [t.videos || 0, 'video'], [t.uploads || 0, 'upload']]
+  $('chips').innerHTML = [['US$' + (t.usd || 0).toFixed(2), 'biaya hari ini'], [t.scripts || 0, 'naskah'], [t.videos || 0, 'video'], [t.uploads || 0, 'upload'],
+    ...(d.keuangan ? [[Math.round(100 * d.keuangan.biayaIdr / d.keuangan.budgetIdr) + '%', 'anggaran bulan ini']] : [])]
     .map(([b, s]) => `<span class="chip"><b>${b}</b>${s}</span>`).join('');
-  for (const k of ORDER) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
+  for (const k of [...ORDER, 'keuangan']) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
   ARAHAN = d.arahan || []; if ($('boss').classList.contains('open')) renderBossList();
 
   const p = d.pipeline || {};
@@ -1013,7 +1023,7 @@ function apply(d) {
 
 // ================= Panel bos: arahan untuk agen =================
 const ROUTE = { 'qc-naskah': 'penulis', 'pengemas': 'penulis', 'animator': 'sutradara-visual' };
-const FIXED = ['audio', 'qc-teknis', 'manajer-rilis'];
+const FIXED = ['audio', 'qc-teknis', 'manajer-rilis', 'keuangan'];
 const EXAMPLES = {
   'periset': ['Cari tren unik dari Indonesia', 'Prioritaskan topik luar angkasa'],
   'pemimpin-redaksi': ['Pilih topik yang jarang dibahas', 'Selingi dengan kisah kerajaan Nusantara'],
@@ -1029,7 +1039,7 @@ const EXAMPLES = {
 let ARAHAN = [], bossKey = null;
 function renderBossList() {
   const mine = ARAHAN.filter((x) => x.agent === bossKey);
-  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>📌 ${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
+  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Sari:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
     : '<div style="font-size:12px;color:#8a7fa3">Belum ada arahan aktif.</div>';
   $('bossList').querySelectorAll('button').forEach((b) => b.onclick = () => sendBoss('hapus', b.dataset.id));
 }
@@ -1037,9 +1047,12 @@ function openBoss(key) {
   bossKey = key; const c = CAST[key];
   $('bossAv').textContent = c.name[0]; $('bossAv').style.background = hex(c.outfit);
   $('bossName').textContent = 'Arahan untuk ' + c.name; $('bossRole').textContent = c.role;
-  const fixed = FIXED.includes(key), ceo = key === 'ceo';
-  for (const id of ['bossText', 'bossSend', 'bossChips', 'bossList']) $(id).style.display = ceo ? 'none' : '';
-  $('bossHint').textContent = ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
+  const fixed = FIXED.includes(key), ceo = key === 'ceo', keu = key === 'keuangan';
+  for (const id of ['bossText', 'bossSend', 'bossChips', 'bossList']) $(id).style.display = ceo || keu ? 'none' : '';
+  $('bossGo').style.display = keu ? 'none' : '';
+  const K = LAST.keuangan;
+  $('bossHint').textContent = keu ? (K ? 'Sari (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Sari (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
+    : ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
     : fixed ? c.name + ' bekerja dengan aturan tetap (bukan AI). Arahan dicatat, tapi belum bisa dipakai otomatis.'
     : ROUTE[key] ? c.name + ' dijalankan kode; arahanmu diteruskan ke ' + CAST[ROUTE[key]].name + ' (' + CAST[ROUTE[key]].role + ').'
     : 'Arahan diingat dan dipakai ' + c.name + ' mulai pekerjaan berikutnya. Aturan channel, cek fakta, dan kebijakan YouTube tetap berlaku.';
@@ -1113,7 +1126,7 @@ function demoData() {
   if (i > 4) ag['editor-kebijakan'] = { state: 'rejected', task: 'Judul terlalu menjanjikan, kembali ke penulis', since: new Date(Date.now() - 20000).toISOString() };
   const stepOf = { periset: 'riset', 'pemimpin-redaksi': 'redaksi', penulis: 'naskah', 'qc-naskah': 'cek', 'editor-kebijakan': 'cek', 'pemeriksa-fakta': 'cek', audio: 'audio', 'sutradara-visual': 'visual', animator: 'render', 'qc-teknis': 'qc', pengemas: 'rilis', 'manajer-rilis': 'rilis' };
   return { heartbeat: now, updated: now, agents: ag, today: { usd: 0.36, scripts: 1, videos: 1, uploads: Math.floor(n / 12) % 3 },
-    pipeline: { video: 'OP-DEMO', title: 'Why This Frog Glows in the Dark', format: 'shorts', step: stepOf[seq[i]], progress: (n * 37) % 100 },
+    pipeline: { video: 'OP-DEMO', title: 'Kenapa Katak Ini Bisa Menyala', format: 'shorts', step: stepOf[seq[i]], progress: (n * 37) % 100 },
     log: [{ t: now, agent: seq[i], text: 'Mulai bekerja', kind: 'work' }, { t: now, agent: 'sistem', text: 'Mode contoh', kind: 'info' }] };
 }
 let fails = 0;
