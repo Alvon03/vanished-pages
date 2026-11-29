@@ -162,6 +162,8 @@ const CAST = {
   'manajer-rilis':    {name:'Daichi', role:'Manajer rilis',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
   'arsiparis':        {name:'Kaito',  role:'Arsiparis',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
   'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x7a4632, style:'buns',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
+  'analis':           {name:'Riku',   role:'Analis YouTube',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
+  'pemburu-tren':     {name:'Mei',    role:'Pemburu tren',     hair:0xb5523b, style:'twintail', eye:'#e76f51', outfit:0xffb703, acc:'none', lashes:true},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -342,15 +344,6 @@ const ceoSign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.34), new THREE.Mes
 const shelf = box(1.8, 2.4, 0.42, 0x5a4636, -9.9, 1.2, -6.95, { outline: 0.015 });
 for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) box(0.12, 0.38, 0.3, [0xff7eb6, 0x7aa7ff, 0xffd166, 0x7fd1a0, 0x9b7bff][(r + i) % 5], -10.55 + i * 0.32, 0.35 + r * 0.55, -6.8);
 
-// ================= Zona divisi berikutnya (segera): Analitik YouTube & Keuangan =================
-for (const [z, label, col] of [[-6.0, 'ANALITIK', 0x7aa7ff]]) {
-  box(1.6, 0.08, 0.9, 0xf4f4f2, 10.1, 0.86, z, { outline: 0.02 });
-  box(0.06, 0.82, 0.8, 0x23252f, 9.35, 0.41, z); box(0.06, 0.82, 0.8, 0x23252f, 10.85, 0.41, z);
-  const ch = mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 18), toon(col), { outline: 0.04 }); ch.position.set(10.1, 0.5, z - 0.75); scene.add(ch);
-  const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#' + col.toString(16).padStart(6, '0'); c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText(label, w / 2, 48); c.fillStyle = '#8a7fa3'; c.font = '700 26px "M PLUS Rounded 1c", sans-serif'; c.fillText('segera hadir', w / 2, 82); });
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.25, z + 0.3); scene.add(sg);
-}
-
 // ================= Pantry modern (dinding kiri) =================
 box(1.1, 0.95, 3.6, 0x5a4636, -10.5, 0.475, 0.3, { outline: 0.015 });
 box(1.25, 0.08, 3.7, 0xf4f4f2, -10.5, 0.99, 0.3);
@@ -412,7 +405,7 @@ const SPOTS = [
 ];
 const CHAT_PAIRS = [
   [{ id: 'chatA1', kind: 'chat', p: V(-6.0, -5.7), yaw: Math.PI / 2 }, { id: 'chatA2', kind: 'chat', p: V(-5.0, -5.7), yaw: -Math.PI / 2 }],
-  [{ id: 'chatB1', kind: 'chat', p: V(9.6, -0.9), yaw: 0 }, { id: 'chatB2', kind: 'chat', p: V(9.6, 0.1), yaw: Math.PI }],
+  [{ id: 'chatB1', kind: 'chat', p: V(9.4, 3.3), yaw: 0 }, { id: 'chatB2', kind: 'chat', p: V(9.4, 4.3), yaw: Math.PI }],
 ];
 const PING_PAIR = [{ id: 'ping1', kind: 'pingpong', p: V(PP.x - 1.75, PP.z), yaw: Math.PI / 2, front: true }, { id: 'ping2', kind: 'pingpong', p: V(PP.x + 1.75, PP.z), yaw: -Math.PI / 2, front: true }];
 const taken = new Set();
@@ -674,16 +667,20 @@ function burst(pos) {
 // ================= Tata letak kantor =================
 const agents = {};
 const DX = 3.1, DZ = 3.2;
-const ALL = [...ORDER, 'ceo', 'keuangan']; // semua karakter yang hidup di kantor (CEO & Keuangan tidak ikut jalur produksi)
+const SIDE = ['keuangan', 'analis', 'pemburu-tren']; // divisi pendukung di kolom kanan (tidak ikut jalur produksi)
+const ALL = [...ORDER, 'ceo', ...SIDE]; // semua karakter yang hidup di kantor
 ROWS.forEach((row, r) => row.forEach((key, i) => {
   const x = (i - (row.length - 1) / 2) * DX, z = (r - 1) * DZ - 0.6;
   agents[key] = makeAgent(key, x, z);
 }));
 agents['ceo'] = makeAgent('ceo', -9.95, -5.9); // Kenny di ruang kaca
 agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Kiya (CFO) di meja divisi Keuangan
-{ // papan nama divisi di atas meja Kiya
-  const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#2fbf8f'; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText('KEUANGAN', w / 2, 62); });
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, -3.75); scene.add(sg);
+agents['analis'] = makeAgent('analis', 10.1, -1.9); // Riku (analis YouTube) di meja Analitik
+agents['pemburu-tren'] = makeAgent('pemburu-tren', 10.1, 1.5); // Mei (pemburu tren) di meja Tren
+// papan nama divisi di atas meja kolom kanan
+for (const [key, label, col] of [['keuangan', 'KEUANGAN', '#2fbf8f'], ['analis', 'ANALITIK', '#5b8def'], ['pemburu-tren', 'TREN', '#f4a300']]) {
+  const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText(label, w / 2, 62); });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, agents[key].root.position.z + 1.0); scene.add(sg);
 }
 // Jalur produksi di lantai (garis bercahaya yang menghubungkan meja sesuai urutan kerja)
 const pathPts = ORDER.map((k) => new THREE.Vector3(agents[k].root.position.x, 0.04, agents[k].root.position.z + 1.35));
@@ -743,7 +740,7 @@ const ACT = {
 const seatOf = (a) => new THREE.Vector3(a.root.position.x, 0, a.root.position.z - 0.22);
 const behindOf = (a) => new THREE.Vector3(a.root.position.x, 0, a.root.position.z - 1.1);
 // Jalan keluar dari meja: agen biasa lewat belakang kursi; Kenny lewat pintu ruang kaca
-const exitOf = (a) => a.key === 'ceo' ? [V(-8.75, -6.15), V(-8.75, -2.1)] : a.key === 'keuangan' ? [V(8.95, -4.95)] : [behindOf(a)];
+const exitOf = (a) => a.key === 'ceo' ? [V(-8.75, -6.15), V(-8.75, -2.1)] : SIDE.includes(a.key) ? [V(8.95, a.root.position.z - 0.2)] : [behindOf(a)];
 const DEMO_SPEED = DEMO ? 0.35 : 1;
 const SIM = Math.max(1, Number(new URLSearchParams(location.search).get('sim')) || 1); // ?sim=8 mempercepat (untuk uji)
 
@@ -1022,9 +1019,10 @@ function apply(d) {
   $('liveText').textContent = alive && anyWork ? 'LIVE · PRODUKSI' : alive ? 'ONLINE · MENUNGGU' : 'ISTIRAHAT';
   const t = d.today || {};
   $('chips').innerHTML = [['US$' + (t.usd || 0).toFixed(2), 'biaya hari ini'], [t.scripts || 0, 'naskah'], [t.videos || 0, 'video'], [t.uploads || 0, 'upload'],
-    ...(d.keuangan ? [[Math.round(100 * d.keuangan.biayaIdr / d.keuangan.budgetIdr) + '%', 'anggaran bulan ini']] : [])]
+    ...(d.keuangan ? [[Math.round(100 * d.keuangan.biayaIdr / d.keuangan.budgetIdr) + '%', 'anggaran bulan ini']] : []),
+    ...(d.analitik && d.analitik.subs != null ? [[Number(d.analitik.subs).toLocaleString('id-ID'), 'subscriber']] : [])]
     .map(([b, s]) => `<span class="chip"><b>${b}</b>${s}</span>`).join('');
-  for (const k of [...ORDER, 'keuangan']) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
+  for (const k of [...ORDER, ...SIDE]) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
   ARAHAN = d.arahan || []; if ($('boss').classList.contains('open')) renderBossList();
 
   const p = d.pipeline || {};
@@ -1056,7 +1054,8 @@ function apply(d) {
 
 // ================= Panel bos: arahan untuk agen =================
 const ROUTE = { 'qc-naskah': 'penulis', 'pengemas': 'penulis', 'animator': 'sutradara-visual' };
-const FIXED = ['audio', 'qc-teknis', 'manajer-rilis', 'keuangan'];
+const FIXED = ['audio', 'qc-teknis', 'manajer-rilis', 'keuangan', 'analis', 'pemburu-tren'];
+const INFO = ['keuangan', 'analis', 'pemburu-tren']; // panel berisi ringkasan, bukan kotak arahan
 const EXAMPLES = {
   'periset': ['Cari tren unik dari Indonesia', 'Prioritaskan topik luar angkasa'],
   'pemimpin-redaksi': ['Pilih topik yang jarang dibahas', 'Selingi dengan kisah kerajaan Nusantara'],
@@ -1072,7 +1071,7 @@ const EXAMPLES = {
 let ARAHAN = [], bossKey = null;
 function renderBossList() {
   const mine = ARAHAN.filter((x) => x.agent === bossKey);
-  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Kiya:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
+  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Kiya:</b> ' : x.source === 'analis' ? '📊 <b>Riku:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
     : '<div style="font-size:12px;color:#8a7fa3">Belum ada arahan aktif.</div>';
   $('bossList').querySelectorAll('button').forEach((b) => b.onclick = () => sendBoss('hapus', b.dataset.id));
 }
@@ -1080,11 +1079,16 @@ function openBoss(key) {
   bossKey = key; const c = CAST[key];
   $('bossAv').textContent = c.name[0]; $('bossAv').style.background = hex(c.outfit);
   $('bossName').textContent = 'Arahan untuk ' + c.name; $('bossRole').textContent = c.role;
-  const fixed = FIXED.includes(key), ceo = key === 'ceo', keu = key === 'keuangan';
-  for (const id of ['bossText', 'bossSend', 'bossChips', 'bossList']) $(id).style.display = ceo || keu ? 'none' : '';
-  $('bossGo').style.display = keu ? 'none' : '';
+  const fixed = FIXED.includes(key), ceo = key === 'ceo', keu = key === 'keuangan', info = INFO.includes(key);
+  for (const id of ['bossText', 'bossSend', 'bossChips', 'bossList']) $(id).style.display = ceo || info ? 'none' : '';
+  $('bossGo').style.display = info ? 'none' : '';
+  const A = LAST.analitik, T = LAST.tren, Y = A && A.ypp, num = (n) => Number(n || 0).toLocaleString('id-ID');
   const K = LAST.keuangan;
   $('bossHint').textContent = keu ? (K ? 'Kiya (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Kiya (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
+    : key === 'analis' ? (A ? 'Riku membaca YouTube Analytics. Channel: ' + num(A.subs) + ' subscriber, ' + num(A.views) + ' views total; 7 hari terakhir ' + num(A.views7) + ' views, ' + A.jam7 + ' jam tayang, subscriber ' + (A.subs7 >= 0 ? '+' : '') + A.subs7 + '.' +
+        (Y ? ' Menuju monetisasi: subscriber ' + num(Y.subs) + '/' + num(Y.subsTarget) + ', jam tayang ' + num(Y.jam) + '/' + num(Y.jamTarget) + ', views Shorts 90 hari ' + num(Y.shorts) + '/' + num(Y.shortsTarget) + (Y.hariKeSubs ? ' (subscriber diperkirakan tercapai ±' + Y.hariKeSubs + ' hari lagi)' : '') + '.' : '') +
+        ' ' + (A.ringkasan || '') + (A.catatan && A.catatan.length ? ' ⚠️ ' + A.catatan.join(' ') : '') + ' Laporan lengkap: /analitik di Telegram.' : 'Riku memantau perkembangan channel (subscriber, views, jam tayang, progres monetisasi). Ringkasan muncul setelah putaran kerja berikutnya.')
+    : key === 'pemburu-tren' ? (T && T.tren && T.tren.length ? 'Mei mencari cerita hangat di luar chart YouTube untuk bahan ide Rin. Temuan ' + T.date + ': ' + T.tren.slice(0, 5).map((t, i) => (i + 1) + ') ' + t.judul).join('  ') + '. Semua temuan: /tren di Telegram.' : 'Mei mencari berita sains, luar angkasa, hewan, teknologi, dan hal viral 7 hari terakhir setiap kali Rin riset. Ketik /tren di Telegram untuk mencari sekarang.')
     : ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
     : fixed ? c.name + ' bekerja dengan aturan tetap (bukan AI). Arahan dicatat, tapi belum bisa dipakai otomatis.'
     : ROUTE[key] ? c.name + ' dijalankan kode; arahanmu diteruskan ke ' + CAST[ROUTE[key]].name + ' (' + CAST[ROUTE[key]].role + ').'
