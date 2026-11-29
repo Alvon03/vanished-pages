@@ -1022,7 +1022,8 @@ function apply(d) {
   const t = d.today || {};
   $('chips').innerHTML = [['US$' + (t.usd || 0).toFixed(2), 'biaya hari ini'], [t.scripts || 0, 'naskah'], [t.videos || 0, 'video'], [t.uploads || 0, 'upload'],
     ...(d.keuangan ? [[Math.round(100 * d.keuangan.biayaIdr / d.keuangan.budgetIdr) + '%', 'anggaran bulan ini']] : []),
-    ...(d.analitik && d.analitik.subs != null ? [[Number(d.analitik.subs).toLocaleString('id-ID'), 'subscriber']] : [])]
+    ...(d.analitik && d.analitik.subs != null ? [[Number(d.analitik.subs).toLocaleString('id-ID'), 'subscriber']] : []),
+    ...(d.analitik && d.analitik.target ? [[(d.analitik.target.status === 'sesuai jalur' ? '🟢 ' : d.analitik.target.status === 'agak tertinggal' ? '🟡 ' : '🔴 ') + d.analitik.target.sisaHari + ' hari', 'menuju monetisasi (' + d.analitik.target.nama + ')']] : [])]
     .map(([b, s]) => `<span class="chip"><b>${b}</b>${s}</span>`).join('');
   for (const k of [...ORDER, ...SIDE]) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
   ARAHAN = d.arahan || []; if ($('boss').classList.contains('open')) renderBossList();
@@ -1089,6 +1090,7 @@ function openBoss(key) {
   $('bossHint').textContent = keu ? (K ? 'Kiya (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Kiya (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
     : key === 'analis' ? (A ? 'Riku membaca YouTube Analytics. Channel: ' + num(A.subs) + ' subscriber, ' + num(A.views) + ' views total; 7 hari terakhir ' + num(A.views7) + ' views, ' + A.jam7 + ' jam tayang, subscriber ' + (A.subs7 >= 0 ? '+' : '') + A.subs7 + '.' +
         (Y ? ' Menuju monetisasi: subscriber ' + num(Y.subs) + '/' + num(Y.subsTarget) + ', jam tayang ' + num(Y.jam) + '/' + num(Y.jamTarget) + ', views Shorts 90 hari ' + num(Y.shorts) + '/' + num(Y.shortsTarget) + (Y.hariKeSubs ? ' (subscriber diperkirakan tercapai ±' + Y.hariKeSubs + ' hari lagi)' : '') + '.' : '') +
+        (A.target ? ' Target tim ' + A.target.nama + ' (batas ' + A.target.batas + ', ' + A.target.sisaHari + ' hari lagi): ' + A.target.status + '. Perlu +' + A.target.perluSubs + ' subscriber/hari (sekarang ' + A.target.lajuSubs + ') dan +' + A.target.perluJam + ' jam tayang/hari (sekarang ' + A.target.lajuJam + ').' : '') +
         ' ' + (A.ringkasan || '') + (A.catatan && A.catatan.length ? ' ⚠️ ' + A.catatan.join(' ') : '') + ' Laporan lengkap: /analitik di Telegram.' : 'Riku memantau perkembangan channel (subscriber, views, jam tayang, progres monetisasi). Ringkasan muncul setelah putaran kerja berikutnya.')
     : key === 'pemburu-tren' ? (T && T.tren && T.tren.length ? 'Mei mencari cerita hangat di luar chart YouTube untuk bahan ide Rin. Temuan ' + T.date + ': ' + T.tren.slice(0, 5).map((t, i) => (i + 1) + ') ' + t.judul).join('  ') + '. Semua temuan: /tren di Telegram.' : 'Mei mencari berita sains, luar angkasa, hewan, teknologi, dan hal viral 7 hari terakhir setiap kali Rin riset. Ketik /tren di Telegram untuk mencari sekarang.')
     : ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
