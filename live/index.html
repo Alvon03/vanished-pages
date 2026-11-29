@@ -33,6 +33,28 @@
   .bub.rejected,.bub.error{background:#ffe6e9}.bub.rejected:after,.bub.error:after{border-top-color:#ffe6e9}
   .nm{background:#3a2e4fcc;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap}
   .nm small{font-weight:600;opacity:.8;margin-left:4px}
+  .nm{pointer-events:auto;cursor:pointer}
+  .boss{position:fixed;left:50%;bottom:110px;transform:translate(-50%,0);width:min(420px,calc(100% - 24px));background:#fff;border-radius:20px;
+    box-shadow:0 18px 60px #3a2e4f40;padding:16px;z-index:50;display:none}
+  .boss.open{display:block;animation:pop .18s ease-out}
+  @keyframes pop{from{transform:translate(-50%,12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+  .boss h4{margin:0;font-size:16px;display:flex;align-items:center;gap:10px}
+  .boss h4 .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+  .boss h4 small{display:block;font-size:11.5px;color:var(--soft);font-weight:700}
+  .boss .x{margin-left:auto;border:0;background:#f3eefb;border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer;color:var(--ink)}
+  .boss .bhint{font-size:12px;color:var(--soft);margin:10px 0 6px;line-height:1.4}
+  .boss .list{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:120px;overflow:auto}
+  .boss .it{display:flex;gap:8px;align-items:flex-start;background:#f6f1ff;border-radius:10px;padding:7px 9px;font-size:12.5px;font-weight:700}
+  .boss .it span{flex:1}.boss .it button{border:0;background:none;color:#c0405a;font-weight:800;cursor:pointer;font-size:13px}
+  .boss textarea{width:100%;min-height:64px;border:2px solid #e7defa;border-radius:12px;padding:9px;font:inherit;font-size:14px;resize:vertical;outline:none}
+  .boss textarea:focus{border-color:#c46bf0}
+  .boss .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .boss .chips button{border:0;background:#fff3d6;color:#6b5a2b;border-radius:999px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+  .boss .send{width:100%;border:0;border-radius:12px;padding:11px;font:inherit;font-size:15px;font-weight:800;color:#fff;cursor:pointer;
+    background:linear-gradient(90deg,#9b7bff,#ff7eb6)}
+  .boss .send:disabled{opacity:.5;cursor:default}
+  .boss .st{font-size:12px;font-weight:800;margin-top:8px;min-height:16px;color:var(--mint)}
+  .boss .st.err{color:var(--red)}
   .act{background:#fff7d6;color:#6b5a2b;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px #0001}
   .hud{position:fixed;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
   .hud>*{pointer-events:auto}
@@ -86,6 +108,15 @@
 </div>
 <div class="now" id="now"></div>
 <div class="track" id="track"></div>
+<div class="boss" id="boss">
+  <h4><div class="av" id="bossAv"></div><div><span id="bossName"></span><small id="bossRole"></small></div><button class="x" id="bossX" aria-label="Tutup">✕</button></h4>
+  <div class="bhint" id="bossHint"></div>
+  <div class="list" id="bossList"></div>
+  <div class="chips" id="bossChips"></div>
+  <textarea id="bossText" maxlength="500" placeholder="Tulis arahan untuk agen ini..."></textarea>
+  <button class="send" id="bossSend">📩 Kirim arahan</button>
+  <div class="st" id="bossSt"></div>
+</div>
 <button class="tog" id="tog">💬 Obrolan</button>
 <div class="feed" id="feed"></div>
 <div class="demo" id="demo">Mode contoh: data asli belum terbaca.</div>
@@ -363,7 +394,7 @@ function makeAgent(key, x, z) {
   const mug = mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.16, 14), toon(c.outfit), { outline: 0.06 }); mug.position.set(0.7, 1.0, 0.45); root.add(mug);
 
   // Tubuh
-  const body = new THREE.Group(); body.position.set(0, 0.58, -0.22); root.add(body);
+  const body = new THREE.Group(); body.position.set(0, 0.58, -0.22); body.userData.agent = key; root.add(body);
   const torso = mesh(new THREE.CapsuleGeometry(0.3, 0.32, 8, 18), toon(c.outfit), { outline: 0.04 }); torso.position.y = 0.42; body.add(torso);
   const collar = mesh(new THREE.ConeGeometry(0.14, 0.16, 3), toon(0xffffff)); collar.position.set(0, 0.68, 0.24); collar.rotation.x = Math.PI; body.add(collar);
   const head = new THREE.Group(); head.position.y = 1.18; body.add(head);
@@ -739,6 +770,7 @@ function apply(d) {
   $('chips').innerHTML = [['US$' + (t.usd || 0).toFixed(2), 'biaya hari ini'], [t.scripts || 0, 'naskah'], [t.videos || 0, 'video'], [t.uploads || 0, 'upload']]
     .map(([b, s]) => `<span class="chip"><b>${b}</b>${s}</span>`).join('');
   for (const k of ORDER) { const a = d.agents?.[k] || { state: 'idle' }; setState(agents[k], a.state || 'idle', a.task || '', a.since); }
+  ARAHAN = d.arahan || []; if ($('boss').classList.contains('open')) renderBossList();
 
   const p = d.pipeline || {};
   const idx = STAGES.findIndex((s) => s[0] === p.step);
@@ -765,6 +797,75 @@ function apply(d) {
     return `<div class="msg ${m.kind}"><div class="av" style="background:${c ? hex(c.outfit) : '#9b8fc0'}">${nm[0]}</div><div class="tx"><b>${esc(nm)}</b><em>${ago(m.t)}</em><br>${esc(m.text)}</div></div>`;
   }).join('') || '<div style="font-size:12px;color:#8a7fa3">Belum ada aktivitas.</div>');
 }
+
+// ================= Panel bos: arahan untuk agen =================
+const ROUTE = { 'qc-naskah': 'penulis', 'pengemas': 'penulis', 'animator': 'sutradara-visual' };
+const FIXED = ['audio', 'qc-teknis', 'manajer-rilis'];
+const EXAMPLES = {
+  'periset': ['Cari tren sejarah Asia Tenggara', 'Prioritaskan topik misteri kuno'],
+  'pemimpin-redaksi': ['Pilih topik yang jarang dibahas', 'Selingi dengan kisah kerajaan Nusantara'],
+  'penulis': ['Hook lebih lucu dan mengejutkan', 'Kalimat lebih pendek, gaya santai'],
+  'qc-naskah': ['Kalimat lebih pendek', 'Hindari istilah sulit'],
+  'editor-kebijakan': ['Lebih ketat soal judul clickbait'],
+  'pemeriksa-fakta': ['Utamakan sumber jurnal dan museum'],
+  'sutradara-visual': ['Pakai lebih banyak foto arsip', 'Lebih sering pakai peta'],
+  'arsiparis': ['Utamakan foto artefak museum', 'Cari klip film lebih banyak'],
+  'animator': ['Lebih banyak adegan peta dan timeline'],
+  'pengemas': ['Judul maksimal 60 huruf', 'Judul lebih penasaran'],
+};
+let ARAHAN = [], bossKey = null;
+function renderBossList() {
+  const mine = ARAHAN.filter((x) => x.agent === bossKey);
+  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>📌 ${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
+    : '<div style="font-size:12px;color:#8a7fa3">Belum ada arahan aktif.</div>';
+  $('bossList').querySelectorAll('button').forEach((b) => b.onclick = () => sendBoss('hapus', b.dataset.id));
+}
+function openBoss(key) {
+  bossKey = key; const c = CAST[key];
+  $('bossAv').textContent = c.name[0]; $('bossAv').style.background = hex(c.outfit);
+  $('bossName').textContent = 'Arahan untuk ' + c.name; $('bossRole').textContent = c.role;
+  const fixed = FIXED.includes(key);
+  $('bossHint').textContent = fixed ? c.name + ' bekerja dengan aturan tetap (bukan AI). Arahan dicatat, tapi belum bisa dipakai otomatis.'
+    : ROUTE[key] ? c.name + ' dijalankan kode; arahanmu diteruskan ke ' + CAST[ROUTE[key]].name + ' (' + CAST[ROUTE[key]].role + ').'
+    : 'Arahan diingat dan dipakai ' + c.name + ' mulai pekerjaan berikutnya. Aturan channel, cek fakta, dan kebijakan YouTube tetap berlaku.';
+  $('bossChips').innerHTML = (EXAMPLES[key] || []).map((t) => `<button>${esc(t)}</button>`).join('');
+  $('bossChips').querySelectorAll('button').forEach((b) => b.onclick = () => { $('bossText').value = b.textContent; $('bossText').focus(); });
+  $('bossText').value = ''; $('bossSt').textContent = ''; $('bossSt').className = 'st';
+  renderBossList();
+  $('boss').classList.add('open');
+}
+async function sendBoss(aksi, id) {
+  const teks = aksi === 'hapus' ? id : $('bossText').value.trim();
+  if (!teks) { $('bossText').focus(); return; }
+  const c = CAST[bossKey], st = $('bossSt');
+  $('bossSend').disabled = true; st.className = 'st'; st.textContent = 'Mengirim...';
+  try {
+    let r;
+    if (API && KEY) r = await fetch(API + '?k=' + encodeURIComponent(KEY) + '&a=' + (aksi === 'hapus' ? 'hapus' : 'perintah') + '&agent=' + bossKey +
+      '&' + (aksi === 'hapus' ? 'id=' : 'teks=') + encodeURIComponent(teks)).then((x) => x.json());
+    else if (LOCAL && !DEMO) r = await fetch('/perintah', { method: 'POST', body: JSON.stringify({ agent: bossKey, aksi, teks }) }).then((x) => x.json());
+    else throw new Error('Mode contoh: arahan tidak dikirim.');
+    if (r.error) throw new Error(r.error);
+    st.textContent = aksi === 'hapus' ? '🗑️ Permintaan hapus terkirim.' : '📩 Terkirim! ' + c.name + ' membalas dalam ±15 detik di obrolan kerja.';
+    if (aksi !== 'hapus') { $('bossText').value = ''; const a = agents[bossKey]; a.actText = '📩 ada arahan bos'; setTimeout(() => { if (a.actText === '📩 ada arahan bos') a.actText = ''; }, 25000); }
+  } catch (e) { st.className = 'st err'; st.textContent = '⚠️ ' + (e.message || 'Gagal mengirim'); }
+  $('bossSend').disabled = false;
+}
+$('bossSend').onclick = () => sendBoss('arahan');
+$('bossX').onclick = () => $('boss').classList.remove('open');
+for (const k of ORDER) agents[k].tag.querySelector('.nm').onclick = () => openBoss(k);
+// Ketuk karakternya langsung juga bisa
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downX = 0, downY = 0;
+renderer.domElement.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(ORDER.map((k) => agents[k].body), true)[0];
+  if (!hit) return;
+  let o = hit.object; while (o && !o.userData.agent) o = o.parent;
+  if (o) openBoss(o.userData.agent);
+});
 
 function fetchLive() {
   if (API) {
