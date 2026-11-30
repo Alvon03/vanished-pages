@@ -152,19 +152,19 @@
 const CAST = {
   'periset':          {name:'Rin',    role:'Content Researcher',          hair:0x3b2f63, style:'ponytail', eye:'#6c4ad6', outfit:0x7aa7ff, acc:'glasses'},
   'pemimpin-redaksi': {name:'Akane',  role:'Editor-in-Chief', hair:0xc2334d, style:'long',     eye:'#b8304a', outfit:0x4a3d66, acc:'ribbon'},
-  'penulis':          {name:'Haru',   role:'Scriptwriter',          hair:0x6b4a2b, style:'spiky',    eye:'#3d7a5a', outfit:0xf2a65a, acc:'none'},
+  'penulis':          {name:'Wahyu',   role:'Scriptwriter',          hair:0x6b4a2b, style:'spiky',    eye:'#3d7a5a', outfit:0xf2a65a, acc:'none'},
   'qc-naskah':        {name:'Mio',    role:'Script QA',        hair:0x2b2b38, style:'bob',      eye:'#4a6fd6', outfit:0x8fd6c4, acc:'glasses'},
   'editor-kebijakan': {name:'Sora',   role:'Standards & Policy Editor', hair:0x6fb3e0, style:'long',     eye:'#2f7fb8', outfit:0xe8eef7, acc:'beret'},
-  'pemeriksa-fakta':  {name:'Kenji',  role:'Fact-Checker',  hair:0x1f2a44, style:'short',    eye:'#8a5a2b', outfit:0x8c6bd6, acc:'none'},
+  'pemeriksa-fakta':  {name:'Setyo',  role:'Fact-Checker',  hair:0x1f2a44, style:'short',    eye:'#8a5a2b', outfit:0x8c6bd6, acc:'none'},
   'audio':            {name:'Nao',    role:'Voice & Audio Engineer',    hair:0x4a3a7a, style:'bob',      eye:'#7a4ad6', outfit:0xff9bb3, acc:'headphones'},
   'sutradara-visual': {name:'Yui',    role:'Creative Director', hair:0xf2b8d0, style:'twintail', eye:'#d64a8c', outfit:0xffd166, acc:'beret'},
-  'animator':         {name:'Taro',   role:'Motion Designer',         hair:0xe07a2f, style:'spiky',    eye:'#b85a1f', outfit:0x5ab1a8, acc:'headband'},
+  'animator':         {name:'Afnan',   role:'Motion Designer',         hair:0xe07a2f, style:'spiky',    eye:'#b85a1f', outfit:0x5ab1a8, acc:'headband'},
   'qc-teknis':        {name:'Ren',    role:'Technical QA',        hair:0x5b6b7a, style:'short',    eye:'#3a8f6d', outfit:0xc9d3de, acc:'glasses'},
   'pengemas':         {name:'Hina',   role:'YouTube SEO Specialist',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
-  'manajer-rilis':    {name:'Daichi', role:'Publishing Manager',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
+  'manajer-rilis':    {name:'Egi', role:'Publishing Manager',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
   'arsiparis':        {name:'Kaito',  role:'Media Asset Manager',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
   'keuangan':         {name:'Kiya',   role:'CFO',   hair:0x7a4632, style:'buns',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
-  'analis':           {name:'Riku',   role:'Data Analyst',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
+  'analis':           {name:'Laka',   role:'Data Analyst',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
   'pemburu-tren':     {name:'Mei',    role:'Trend Researcher',     hair:0xb5523b, style:'twintail', eye:'#e76f51', outfit:0xffb703, acc:'none', lashes:true},
   'komunitas':        {name:'Yuna',   role:'Community Manager', hair:0x8e6ad8, style:'ponytail', eye:'#c2185b', outfit:0xff8fab, acc:'ribbon', lashes:true, cute:true},
   'growth':           {name:'Sena',   role:'Growth Manager',   hair:0x2c6e63, style:'spiky',    eye:'#1f9d8a', outfit:0x7b5cff, acc:'headphones'},
@@ -740,7 +740,7 @@ ROWS.forEach((row, r) => row.forEach((key, i) => {
 }));
 agents['ceo'] = makeAgent('ceo', -9.95, -5.9); // Kenny di ruang kaca
 agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Kiya (CFO) di meja divisi Keuangan
-agents['analis'] = makeAgent('analis', 10.1, -2.0); // Riku (analis YouTube) di meja Analitik
+agents['analis'] = makeAgent('analis', 10.1, -2.0); // Laka (analis YouTube) di meja Analitik
 agents['pemburu-tren'] = makeAgent('pemburu-tren', 10.1, 0.75); // Mei (pemburu tren) di meja Tren
 agents['komunitas'] = makeAgent('komunitas', 10.1, 3.5); // Yuna (pengelola komunitas) di meja Komunitas
 agents['growth'] = makeAgent('growth', 10.1, 6.25); // Sena (Growth Manager) di meja Growth
@@ -1152,7 +1152,7 @@ const EXAMPLES = {
 let ARAHAN = [], bossKey = null;
 function renderBossList() {
   const mine = ARAHAN.filter((x) => x.agent === bossKey);
-  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Kiya:</b> ' : x.source === 'analis' ? '📊 <b>Riku:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
+  $('bossList').innerHTML = mine.length ? mine.map((x) => `<div class="it"><span>${x.source === 'keuangan' ? '💰 <b>Kiya:</b> ' : x.source === 'analis' ? '📊 <b>Laka:</b> ' : '📌 '}${esc(x.text)}</span><button data-id="${esc(x.id)}" title="Hapus">✕</button></div>`).join('')
     : '<div style="font-size:12px;color:#8a7fa3">Belum ada arahan aktif.</div>';
   $('bossList').querySelectorAll('button').forEach((b) => b.onclick = () => sendBoss('hapus', b.dataset.id));
 }
@@ -1166,10 +1166,10 @@ function openBoss(key) {
   const A = LAST.analitik, T = LAST.tren, Y = A && A.ypp, num = (n) => Number(n || 0).toLocaleString('id-ID');
   const K = LAST.keuangan;
   $('bossHint').textContent = keu ? (K ? 'Kiya (CFO) menjaga anggaran. Status ' + String(K.level).toUpperCase() + ': terpakai ' + rp(K.biayaIdr) + ' dari ' + rp(K.budgetIdr) + ', perkiraan akhir bulan ' + rp(K.perkiraanIdr) + (K.perVideoIdr ? ', biaya per video ' + rp(K.perVideoIdr) : '') + '. ' + (K.ringkasan || K.alasan || '') + ' Catat biaya/pemasukan lewat Telegram: /biaya atau /pemasukan.' : 'Kiya (CFO) menjaga anggaran bulanan. Ringkasan muncul setelah putaran kerja berikutnya.')
-    : key === 'analis' ? (A ? 'Riku membaca YouTube Analytics. Channel: ' + num(A.subs) + ' subscriber, ' + num(A.views) + ' views total; 7 hari terakhir ' + num(A.views7) + ' views, ' + A.jam7 + ' jam tayang, subscriber ' + (A.subs7 >= 0 ? '+' : '') + A.subs7 + '.' +
+    : key === 'analis' ? (A ? 'Laka membaca YouTube Analytics. Channel: ' + num(A.subs) + ' subscriber, ' + num(A.views) + ' views total; 7 hari terakhir ' + num(A.views7) + ' views, ' + A.jam7 + ' jam tayang, subscriber ' + (A.subs7 >= 0 ? '+' : '') + A.subs7 + '.' +
         (Y ? ' Menuju monetisasi: subscriber ' + num(Y.subs) + '/' + num(Y.subsTarget) + ', jam tayang ' + num(Y.jam) + '/' + num(Y.jamTarget) + ', views Shorts 90 hari ' + num(Y.shorts) + '/' + num(Y.shortsTarget) + (Y.hariKeSubs ? ' (subscriber diperkirakan tercapai ±' + Y.hariKeSubs + ' hari lagi)' : '') + '.' : '') +
         (A.target ? ' Target tim ' + A.target.nama + ' (batas ' + A.target.batas + ', ' + A.target.sisaHari + ' hari lagi): ' + A.target.status + '. Perlu +' + A.target.perluSubs + ' subscriber/hari (sekarang ' + A.target.lajuSubs + ') dan +' + A.target.perluJam + ' jam tayang/hari (sekarang ' + A.target.lajuJam + ').' : '') +
-        ' ' + (A.ringkasan || '') + (A.catatan && A.catatan.length ? ' ⚠️ ' + A.catatan.join(' ') : '') + ' Laporan lengkap: /analitik di Telegram.' : 'Riku memantau perkembangan channel (subscriber, views, jam tayang, progres monetisasi). Ringkasan muncul setelah putaran kerja berikutnya.')
+        ' ' + (A.ringkasan || '') + (A.catatan && A.catatan.length ? ' ⚠️ ' + A.catatan.join(' ') : '') + ' Laporan lengkap: /analitik di Telegram.' : 'Laka memantau perkembangan channel (subscriber, views, jam tayang, progres monetisasi). Ringkasan muncul setelah putaran kerja berikutnya.')
     : key === 'pemburu-tren' ? (T && T.tren && T.tren.length ? 'Mei mencari cerita hangat di luar chart YouTube untuk bahan ide Rin. Temuan ' + T.date + ': ' + T.tren.slice(0, 5).map((t, i) => (i + 1) + ') ' + t.judul).join('  ') + '. Semua temuan: /tren di Telegram.' : 'Mei mencari berita sains, luar angkasa, hewan, teknologi, dan hal viral 7 hari terakhir setiap kali Rin riset. Ketik /tren di Telegram untuk mencari sekarang.')
     : key === 'komunitas' ? (() => { const M = LAST.komunitas; return M && M.izin === false ? 'Yuna siap mengurus komentar dan playlist, tapi butuh izin YouTube. Klik izin-komunitas.bat sekali di laptop (login channel Odd Planet).'
         : 'Yuna menulis komentar pertama berupa pertanyaan di setiap video, membalas otomatis maksimal 10 komentar teratas per video, termasuk komentar sensitif dengan nada ringan (koreksi dilaporkan ke kamu, tawaran kerja sama menunggu keputusanmu, spam dan hinaan tidak dibalas), mencatat pertanyaan penonton untuk Rin, dan menyusun playlist.' +
