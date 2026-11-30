@@ -166,6 +166,7 @@ const CAST = {
   'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x7a4632, style:'buns',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
   'analis':           {name:'Riku',   role:'Analis YouTube',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
   'pemburu-tren':     {name:'Mei',    role:'Pemburu tren',     hair:0xb5523b, style:'twintail', eye:'#e76f51', outfit:0xffb703, acc:'none', lashes:true},
+  'komunitas':        {name:'Yuna',   role:'Pengelola komunitas', hair:0x8e6ad8, style:'ponytail', eye:'#c2185b', outfit:0xff8fab, acc:'ribbon', lashes:true, cute:true},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -328,7 +329,7 @@ function plant(x, z, s = 1) {
   }
   g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g);
 }
-plant(-10.4, -6.6, 1.2); plant(-4.6, -6.6); plant(4.6, -6.6); plant(-10.4, 8.6, 1.2); plant(10.6, 4.4, 1.1); plant(-1.9, 9.2, 0.9);
+plant(-10.4, -6.6, 1.2); plant(-4.6, -6.6); plant(4.6, -6.6); plant(-10.4, 8.6, 1.2); plant(10.6, 9.0, 1.1); plant(-1.9, 9.2, 0.9);
 
 // ================= Ruang CEO berdinding kaca (pojok kanan belakang) =================
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, depthWrite: false });
@@ -407,7 +408,7 @@ const SPOTS = [
 ];
 const CHAT_PAIRS = [
   [{ id: 'chatA1', kind: 'chat', p: V(-6.0, -5.7), yaw: Math.PI / 2 }, { id: 'chatA2', kind: 'chat', p: V(-5.0, -5.7), yaw: -Math.PI / 2 }],
-  [{ id: 'chatB1', kind: 'chat', p: V(9.4, 3.3), yaw: 0 }, { id: 'chatB2', kind: 'chat', p: V(9.4, 4.3), yaw: Math.PI }],
+  [{ id: 'chatB1', kind: 'chat', p: V(9.4, 6.0), yaw: 0 }, { id: 'chatB2', kind: 'chat', p: V(9.4, 7.0), yaw: Math.PI }],
 ];
 const PING_PAIR = [{ id: 'ping1', kind: 'pingpong', p: V(PP.x - 1.75, PP.z), yaw: Math.PI / 2, front: true }, { id: 'ping2', kind: 'pingpong', p: V(PP.x + 1.75, PP.z), yaw: -Math.PI / 2, front: true }];
 const taken = new Set();
@@ -669,7 +670,7 @@ function burst(pos) {
 // ================= Tata letak kantor =================
 const agents = {};
 const DX = 3.1, DZ = 3.2;
-const SIDE = ['keuangan', 'analis', 'pemburu-tren']; // divisi pendukung di kolom kanan (tidak ikut jalur produksi)
+const SIDE = ['keuangan', 'analis', 'pemburu-tren', 'komunitas']; // divisi pendukung di kolom kanan (tidak ikut jalur produksi)
 const ALL = [...ORDER, 'ceo', ...SIDE]; // semua karakter yang hidup di kantor
 ROWS.forEach((row, r) => row.forEach((key, i) => {
   const x = (i - (row.length - 1) / 2) * DX, z = (r - 1) * DZ - 0.6;
@@ -677,10 +678,11 @@ ROWS.forEach((row, r) => row.forEach((key, i) => {
 }));
 agents['ceo'] = makeAgent('ceo', -9.95, -5.9); // Kenny di ruang kaca
 agents['keuangan'] = makeAgent('keuangan', 10.1, -4.75); // Kiya (CFO) di meja divisi Keuangan
-agents['analis'] = makeAgent('analis', 10.1, -1.9); // Riku (analis YouTube) di meja Analitik
-agents['pemburu-tren'] = makeAgent('pemburu-tren', 10.1, 1.5); // Mei (pemburu tren) di meja Tren
+agents['analis'] = makeAgent('analis', 10.1, -2.0); // Riku (analis YouTube) di meja Analitik
+agents['pemburu-tren'] = makeAgent('pemburu-tren', 10.1, 0.75); // Mei (pemburu tren) di meja Tren
+agents['komunitas'] = makeAgent('komunitas', 10.1, 3.5); // Yuna (pengelola komunitas) di meja Komunitas
 // papan nama divisi di atas meja kolom kanan
-for (const [key, label, col] of [['keuangan', 'KEUANGAN', '#2fbf8f'], ['analis', 'ANALITIK', '#5b8def'], ['pemburu-tren', 'TREN', '#f4a300']]) {
+for (const [key, label, col] of [['keuangan', 'KEUANGAN', '#2fbf8f'], ['analis', 'ANALITIK', '#5b8def'], ['pemburu-tren', 'TREN', '#f4a300'], ['komunitas', 'KOMUNITAS', '#e05297']]) {
   const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText(label, w / 2, 62); });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, agents[key].root.position.z + 1.0); scene.add(sg);
 }
@@ -1070,6 +1072,7 @@ const EXAMPLES = {
   'arsiparis': ['Utamakan foto artefak museum', 'Cari klip film lebih banyak'],
   'animator': ['Lebih banyak adegan peta dan timeline'],
   'pengemas': ['Judul maksimal 60 huruf', 'Judul lebih penasaran'],
+  'komunitas': ['Balas lebih santai dan lucu', 'Komentar pertama berupa tebak-tebakan'],
 };
 let ARAHAN = [], bossKey = null;
 function renderBossList() {
@@ -1093,6 +1096,10 @@ function openBoss(key) {
         (A.target ? ' Target tim ' + A.target.nama + ' (batas ' + A.target.batas + ', ' + A.target.sisaHari + ' hari lagi): ' + A.target.status + '. Perlu +' + A.target.perluSubs + ' subscriber/hari (sekarang ' + A.target.lajuSubs + ') dan +' + A.target.perluJam + ' jam tayang/hari (sekarang ' + A.target.lajuJam + ').' : '') +
         ' ' + (A.ringkasan || '') + (A.catatan && A.catatan.length ? ' ⚠️ ' + A.catatan.join(' ') : '') + ' Laporan lengkap: /analitik di Telegram.' : 'Riku memantau perkembangan channel (subscriber, views, jam tayang, progres monetisasi). Ringkasan muncul setelah putaran kerja berikutnya.')
     : key === 'pemburu-tren' ? (T && T.tren && T.tren.length ? 'Mei mencari cerita hangat di luar chart YouTube untuk bahan ide Rin. Temuan ' + T.date + ': ' + T.tren.slice(0, 5).map((t, i) => (i + 1) + ') ' + t.judul).join('  ') + '. Semua temuan: /tren di Telegram.' : 'Mei mencari berita sains, luar angkasa, hewan, teknologi, dan hal viral 7 hari terakhir setiap kali Rin riset. Ketik /tren di Telegram untuk mencari sekarang.')
+    : key === 'komunitas' ? (() => { const M = LAST.komunitas; return M && M.izin === false ? 'Yuna siap mengurus komentar dan playlist, tapi butuh izin YouTube. Klik izin-komunitas.bat sekali di laptop (login channel Odd Planet).'
+        : 'Yuna menulis komentar pertama berupa pertanyaan di setiap video, membuat draf balasan komentar penonton (tayang setelah bos setuju lewat /balas di Telegram), mencatat pertanyaan penonton untuk Rin, dan menyusun playlist.' +
+          (M ? ' Sekarang: ' + (M.komentarPertama || 0) + ' video sudah diberi komentar pertama, ' + (M.menunggu || 0) + ' draf balasan menunggu persetujuanmu' + (M.playlist && M.playlist.length ? ', playlist: ' + M.playlist.join(', ') : '') + '.' + (M.pertanyaan && M.pertanyaan.length ? ' Pertanyaan penonton terbaru: ' + M.pertanyaan.join(' | ') + '.' : '') : '') +
+          ' Arahan gaya bicara di bawah dipakai mulai komentar berikutnya. Tanpa beli views/like atau bot.'; })()
     : ceo ? 'Kenny (CEO) memantau tim, mengecek pekerjaan yang sedang jalan, dan membacakan rekap harian. Dari sini kamu bisa menyuruh seluruh tim kerja sekarang.'
     : fixed ? c.name + ' bekerja dengan aturan tetap (bukan AI). Arahan dicatat, tapi belum bisa dipakai otomatis.'
     : ROUTE[key] ? c.name + ' dijalankan kode; arahanmu diteruskan ke ' + CAST[ROUTE[key]].name + ' (' + CAST[ROUTE[key]].role + ').'
