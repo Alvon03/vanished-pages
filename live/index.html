@@ -150,23 +150,23 @@
 <script type="module">
 // ================= Data dan pemeran =================
 const CAST = {
-  'periset':          {name:'Rin',    role:'Periset',          hair:0x3b2f63, style:'ponytail', eye:'#6c4ad6', outfit:0x7aa7ff, acc:'glasses'},
-  'pemimpin-redaksi': {name:'Akane',  role:'Pemimpin redaksi', hair:0xc2334d, style:'long',     eye:'#b8304a', outfit:0x4a3d66, acc:'ribbon'},
-  'penulis':          {name:'Haru',   role:'Penulis',          hair:0x6b4a2b, style:'spiky',    eye:'#3d7a5a', outfit:0xf2a65a, acc:'none'},
-  'qc-naskah':        {name:'Mio',    role:'QC naskah',        hair:0x2b2b38, style:'bob',      eye:'#4a6fd6', outfit:0x8fd6c4, acc:'glasses'},
-  'editor-kebijakan': {name:'Sora',   role:'Editor kebijakan', hair:0x6fb3e0, style:'long',     eye:'#2f7fb8', outfit:0xe8eef7, acc:'beret'},
-  'pemeriksa-fakta':  {name:'Kenji',  role:'Pemeriksa fakta',  hair:0x1f2a44, style:'short',    eye:'#8a5a2b', outfit:0x8c6bd6, acc:'none'},
-  'audio':            {name:'Nao',    role:'Pengisi suara',    hair:0x4a3a7a, style:'bob',      eye:'#7a4ad6', outfit:0xff9bb3, acc:'headphones'},
-  'sutradara-visual': {name:'Yui',    role:'Sutradara visual', hair:0xf2b8d0, style:'twintail', eye:'#d64a8c', outfit:0xffd166, acc:'beret'},
-  'animator':         {name:'Taro',   role:'Animator',         hair:0xe07a2f, style:'spiky',    eye:'#b85a1f', outfit:0x5ab1a8, acc:'headband'},
-  'qc-teknis':        {name:'Ren',    role:'QC teknis',        hair:0x5b6b7a, style:'short',    eye:'#3a8f6d', outfit:0xc9d3de, acc:'glasses'},
-  'pengemas':         {name:'Hina',   role:'Pengemas',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
-  'manajer-rilis':    {name:'Daichi', role:'Manajer rilis',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
-  'arsiparis':        {name:'Kaito',  role:'Arsiparis',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
-  'keuangan':         {name:'Kiya',   role:'CFO / Keuangan',   hair:0x7a4632, style:'buns',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
-  'analis':           {name:'Riku',   role:'Analis YouTube',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
-  'pemburu-tren':     {name:'Mei',    role:'Pemburu tren',     hair:0xb5523b, style:'twintail', eye:'#e76f51', outfit:0xffb703, acc:'none', lashes:true},
-  'komunitas':        {name:'Yuna',   role:'Pengelola komunitas', hair:0x8e6ad8, style:'ponytail', eye:'#c2185b', outfit:0xff8fab, acc:'ribbon', lashes:true, cute:true},
+  'periset':          {name:'Rin',    role:'Content Researcher',          hair:0x3b2f63, style:'ponytail', eye:'#6c4ad6', outfit:0x7aa7ff, acc:'glasses'},
+  'pemimpin-redaksi': {name:'Akane',  role:'Editor-in-Chief', hair:0xc2334d, style:'long',     eye:'#b8304a', outfit:0x4a3d66, acc:'ribbon'},
+  'penulis':          {name:'Haru',   role:'Scriptwriter',          hair:0x6b4a2b, style:'spiky',    eye:'#3d7a5a', outfit:0xf2a65a, acc:'none'},
+  'qc-naskah':        {name:'Mio',    role:'Script QA',        hair:0x2b2b38, style:'bob',      eye:'#4a6fd6', outfit:0x8fd6c4, acc:'glasses'},
+  'editor-kebijakan': {name:'Sora',   role:'Standards & Policy Editor', hair:0x6fb3e0, style:'long',     eye:'#2f7fb8', outfit:0xe8eef7, acc:'beret'},
+  'pemeriksa-fakta':  {name:'Kenji',  role:'Fact-Checker',  hair:0x1f2a44, style:'short',    eye:'#8a5a2b', outfit:0x8c6bd6, acc:'none'},
+  'audio':            {name:'Nao',    role:'Voice & Audio Engineer',    hair:0x4a3a7a, style:'bob',      eye:'#7a4ad6', outfit:0xff9bb3, acc:'headphones'},
+  'sutradara-visual': {name:'Yui',    role:'Creative Director', hair:0xf2b8d0, style:'twintail', eye:'#d64a8c', outfit:0xffd166, acc:'beret'},
+  'animator':         {name:'Taro',   role:'Motion Designer',         hair:0xe07a2f, style:'spiky',    eye:'#b85a1f', outfit:0x5ab1a8, acc:'headband'},
+  'qc-teknis':        {name:'Ren',    role:'Technical QA',        hair:0x5b6b7a, style:'short',    eye:'#3a8f6d', outfit:0xc9d3de, acc:'glasses'},
+  'pengemas':         {name:'Hina',   role:'YouTube SEO Specialist',         hair:0xa8743a, style:'ponytail', eye:'#c27a2b', outfit:0xb5e48c, acc:'ribbon'},
+  'manajer-rilis':    {name:'Daichi', role:'Publishing Manager',    hair:0x2a2a2a, style:'short',    eye:'#d64040', outfit:0xff6b6b, acc:'none'},
+  'arsiparis':        {name:'Kaito',  role:'Media Asset Manager',        hair:0x2f5d50, style:'spiky',    eye:'#2f8f6d', outfit:0xd9b38c, acc:'glasses'},
+  'keuangan':         {name:'Kiya',   role:'CFO',   hair:0x7a4632, style:'buns',      eye:'#2f8f6d', outfit:0x2f6f5e, acc:'glasses', cute:true, lashes:true},
+  'analis':           {name:'Riku',   role:'Data Analyst',   hair:0x1f3b73, style:'short',    eye:'#2d7ff9', outfit:0x5b8def, acc:'headphones'},
+  'pemburu-tren':     {name:'Mei',    role:'Trend Researcher',     hair:0xb5523b, style:'twintail', eye:'#e76f51', outfit:0xffb703, acc:'none', lashes:true},
+  'komunitas':        {name:'Yuna',   role:'Community Manager', hair:0x8e6ad8, style:'ponytail', eye:'#c2185b', outfit:0xff8fab, acc:'ribbon', lashes:true, cute:true},
   'ceo':              {name:'Kenny',  role:'CEO',              hair:0x3a2420, style:'long',     eye:'#8a4ad6', outfit:0x2b2d42, acc:'earrings', lashes:true, skirt:0x1f2236, shoe:0x9a1f3c},
 };
 // Urutan meja = urutan kerja (berliku seperti ular supaya berkas video berjalan berurutan)
@@ -743,7 +743,7 @@ agents['analis'] = makeAgent('analis', 10.1, -2.0); // Riku (analis YouTube) di 
 agents['pemburu-tren'] = makeAgent('pemburu-tren', 10.1, 0.75); // Mei (pemburu tren) di meja Tren
 agents['komunitas'] = makeAgent('komunitas', 10.1, 3.5); // Yuna (pengelola komunitas) di meja Komunitas
 // papan nama divisi di atas meja kolom kanan
-for (const [key, label, col] of [['keuangan', 'KEUANGAN', '#2fbf8f'], ['analis', 'ANALITIK', '#5b8def'], ['pemburu-tren', 'TREN', '#f4a300'], ['komunitas', 'KOMUNITAS', '#e05297']]) {
+for (const [key, label, col] of [['keuangan', 'FINANCE', '#2fbf8f'], ['analis', 'ANALYTICS', '#5b8def'], ['pemburu-tren', 'TRENDS', '#f4a300'], ['komunitas', 'COMMUNITY', '#e05297']]) {
   const tx = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.font = '800 40px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.fillText(label, w / 2, 62); });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.33), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(10.1, 1.95, agents[key].root.position.z + 1.0); scene.add(sg);
 }
@@ -1237,12 +1237,12 @@ function fetchLive() {
 function demoData() {
   if (/santai/.test(location.search)) { // ?demo&santai : hampir semua istirahat, untuk melihat kehidupan kantor
     const now = new Date().toISOString(), w = ORDER[Math.floor(Date.now() / 60000) % ORDER.length];
-    const ag = {}; ORDER.forEach((k) => { ag[k] = k === w ? { state: 'working', task: 'Sedang mengerjakan bagian ' + CAST[k].role.toLowerCase(), since: now } : { state: 'idle', task: '', since: null }; });
+    const ag = {}; ORDER.forEach((k) => { ag[k] = k === w ? { state: 'working', task: 'Mengerjakan tugas ' + CAST[k].role, since: now } : { state: 'idle', task: '', since: null }; });
     return { heartbeat: now, updated: now, agents: ag, today: { usd: 0.4, scripts: 1, videos: 1, uploads: 1 }, pipeline: {}, log: [{ t: now, agent: w, text: 'Mulai bekerja', kind: 'work' }] };
   }
   const n = Math.floor(Date.now() / 3500), seq = ORDER.slice(), i = n % seq.length, now = new Date().toISOString();
   const ag = {}; ORDER.forEach((k, j) => { ag[k] = { state: j < i ? 'done' : 'idle', task: j < i ? 'Bagian saya selesai' : '', since: new Date(Date.now() - (i - j) * 3500).toISOString() }; });
-  ag[seq[i]] = { state: 'working', task: 'Sedang mengerjakan bagian ' + CAST[seq[i]].role.toLowerCase(), since: now };
+  ag[seq[i]] = { state: 'working', task: 'Mengerjakan tugas ' + CAST[seq[i]].role, since: now };
   if (i > 4) ag['editor-kebijakan'] = { state: 'rejected', task: 'Judul terlalu menjanjikan, kembali ke penulis', since: new Date(Date.now() - 20000).toISOString() };
   const stepOf = { periset: 'riset', 'pemimpin-redaksi': 'redaksi', penulis: 'naskah', 'qc-naskah': 'cek', 'editor-kebijakan': 'cek', 'pemeriksa-fakta': 'cek', audio: 'audio', 'sutradara-visual': 'visual', animator: 'render', 'qc-teknis': 'qc', pengemas: 'rilis', 'manajer-rilis': 'rilis' };
   return { heartbeat: now, updated: now, agents: ag, today: { usd: 0.36, scripts: 1, videos: 1, uploads: Math.floor(n / 12) % 3 },
