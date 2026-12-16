@@ -261,7 +261,7 @@ function renderTop(){
 }
 function renderTugs(){
  const st=WINS.map(([l,m])=>windowStat(m));
- st.forEach((w,i)=>{if(!w.n){setTug('tg'+i,'ch'+i,.5,'','','belum ada data','k-neu');return}const p=w.b/w.n;const[v,c]=verdict(p);const part=w.cov&&w.cov<WINS[i][1]?' · baru '+w.cov+' mnt':' · '+fmtS(w.b-w.s,1);setTug('tg'+i,'ch'+i,p,Math.round(p*100)+'%',Math.round((1-p)*100)+'%',v+part,c)});
+ st.forEach((w,i)=>{if(!w.n||w.n<0.2){setTug('tg'+i,'ch'+i,.5,'','',w.n?'Sepi, belum terbaca':'belum ada data','k-neu');return}const p=w.b/w.n;const[v,c]=verdict(p);const part=w.cov&&w.cov<WINS[i][1]?' · baru '+w.cov+' mnt':' · '+fmtS(w.b-w.s,1);setTug('tg'+i,'ch'+i,p,Math.round(p*100)+'%',Math.round((1-p)*100)+'%',v+part,c)});
  const bi=bookImb();
  if(bi){const p=bi.p;const v=p>=.6?['Beli tebal','k-buy']:p<=.4?['Jual tebal','k-sell']:['Seimbang','k-neu'];setTug('tgB','chB',p,Math.round(p*100)+'%',Math.round((1-p)*100)+'%',v[0],v[1])}
  return {st,bi};
@@ -274,6 +274,7 @@ function renderVerdict({st,bi}){
  let big,col;
  if(score>0.06){big='PEMBELI KUAT';col='var(--buy)'}else if(score>0.02){big='Pembeli unggul';col='var(--buy)'}else if(score<-0.06){big='PENJUAL KUAT';col='var(--sell)'}else if(score<-0.02){big='Penjual unggul';col='var(--sell)'}else{big='Seimbang';col='#c9d3dc'}
  $('vbig').textContent=big;$('vbig').style.color=col;
+ const el=Math.round((Date.now()-S.since)/60000);if(el<15)why.push('Data sisi beli/jual baru terkumpul '+Math.max(1,el)+' menit. Kesimpulan makin akurat setelah 15 menit halaman terbuka.');
  why.push(`5 menit: ${Math.round(p5*100)}% beli / ${Math.round((1-p5)*100)}% jual, delta ${fmtS(w5.b-w5.s,1)}.`);
  why.push(`15 menit: ${Math.round(p15*100)}% beli, harga ${fmtS(w15.dp,2)}.`);
  if(p5<=.45&&w5.dp>=0)why.push('Penjual agresif tapi harga tidak turun: ada pembeli besar menampung (absorption). Waspada pantulan naik.');
