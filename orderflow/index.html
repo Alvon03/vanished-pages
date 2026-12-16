@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VONK Order Flow XAU</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121820;--line:#1f2a36;--ink:#e6edf3;--mut:#8b98a5;--buy:#1fbf75;--sell:#f0454b;--gold:#e8b931;--neu:#6b7785}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:12px}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+.top h1 span{color:var(--gold)}
+.px{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.chg{font-size:14px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input{background:#0e141b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--neu);display:inline-block;margin-right:6px}
+.st{font-size:13px;color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.sub{font-size:12.5px;color:var(--mut);margin:-6px 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.grid2 .card{margin-top:0}
+.row{display:grid;grid-template-columns:78px 1fr 190px;gap:10px;align-items:center;margin:8px 0}
+.lab{font-size:13px;color:var(--mut)}
+.tug{position:relative;height:30px;border-radius:6px;overflow:hidden;background:#0e141b;display:flex}
+.tug .b{background:var(--buy);height:100%;transition:width .4s}
+.tug .s{background:var(--sell);height:100%;flex:1}
+.tug .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff8}
+.tug .tl,.tug .tr{position:absolute;top:5px;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #0008;font-variant-numeric:tabular-nums}
+.tug .tl{left:8px}.tug .tr{right:8px}
+.chip{font-size:12.5px;font-weight:700;padding:5px 8px;border-radius:6px;text-align:center;white-space:nowrap}
+.k-buy{background:#1fbf7526;color:var(--buy)}.k-sell{background:#f0454b26;color:var(--sell)}.k-neu{background:#6b778526;color:#b8c2cc}
+.verdict{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px;border-radius:10px;margin-top:12px;border:1px solid var(--line);background:var(--panel)}
+.big{font-size:26px;font-weight:800}
+.why{font-size:14px;color:#c9d3dc;flex:1;min-width:240px}
+.why li{margin:3px 0}
+canvas{display:block;width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 6px;text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.ladder td{position:relative}
+.ladder .bar{position:absolute;top:2px;bottom:2px;right:0;opacity:.28;border-radius:3px}
+.tape{max-height:340px;overflow:auto}
+.err{display:none;background:#3a1518;border:1px solid #f0454b66;color:#ffd5d7;padding:10px 12px;border-radius:8px;margin-top:12px;font-size:14px}
+details{margin-top:12px;color:#c9d3dc;font-size:14px}
+summary{cursor:pointer;color:var(--ink)}
+@media(max-width:560px){.row{grid-template-columns:58px 1fr 104px}.chip .dl{display:none}.px{font-size:24px}.chip{font-size:11.5px;padding:4px 5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div>
+    <h1><span>VONK</span> Order Flow · Gold</h1>
+    <div class="st"><span class="dot" id="dot"></span><span id="status">menghubungkan…</span></div>
+  </div>
+  <div style="text-align:right">
+    <div class="px" id="price">—</div>
+    <div class="chg" id="chg">—</div>
+  </div>
+  <div class="ctl">
+    <select id="src" aria-label="Sumber data">
+      <option value="bf">Binance Futures · XAUUSDT</option>
+      <option value="bs">Binance Spot · PAXGUSDT</option>
+      <option value="okx">OKX · PAXG-USDT</option>
+    </select>
+    <select id="span" aria-label="Rentang chart">
+      <option value="60">1 jam</option>
+      <option value="120" selected>2 jam</option>
+      <option value="240">4 jam</option>
+    </select>
+  </div>
+</div>
+
+<div class="err" id="err"></div>
+
+<div class="verdict" id="vbox">
+  <div>
+    <div class="lab">Siapa yang kuat sekarang</div>
+    <div class="big" id="vbig">—</div>
+  </div>
+  <ul class="why" id="why"><li>Menunggu data…</li></ul>
+</div>
+
+<div class="card">
+  <h2>Tarik-menarik pembeli vs penjual</h2>
+  <p class="sub">Hijau = volume beli agresif (market buy). Merah = volume jual agresif (market sell). Garis putih = 50%.</p>
+  <div id="tugs"></div>
+</div>
+
+<div class="card">
+  <h2>Harga, delta kumulatif dan delta per menit</h2>
+  <p class="sub">Atas: candle 1 menit. Tengah: delta kumulatif (naik = pembeli menang). Bawah: delta tiap menit.</p>
+  <canvas id="cv" height="520"></canvas>
+</div>
+
+<div class="grid2" style="margin-top:12px">
+  <div class="card">
+    <h2>Antrean order (order book)</h2>
+    <p class="sub">Limit order yang menunggu. Hijau = antrean beli (bid), merah = antrean jual (ask).</p>
+    <table class="ladder"><thead><tr><th>Harga</th><th>Jumlah</th><th>Total</th></tr></thead><tbody id="asks"></tbody><tbody><tr><td colspan="3" style="text-align:center;color:var(--gold);font-weight:700" id="mid">—</td></tr></tbody><tbody id="bids"></tbody></table>
+  </div>
+  <div class="card">
+    <h2>Transaksi besar</h2>
+    <p class="sub">Transaksi di atas batas: <input id="thr" type="number" min="0" step="any" style="width:90px;padding:4px 6px;font-size:13px" aria-label="Batas transaksi besar"> <span id="thrUnit">oz</span> (kosong = otomatis 2% terbesar)</p>
+    <div class="tape"><table><thead><tr><th>Jam</th><th>Sisi</th><th>Jumlah</th><th>Harga</th></tr></thead><tbody id="tape"></tbody></table></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Di harga mana pembeli dan penjual bertransaksi</h2>
+  <p class="sub">Volume per level harga pada rentang chart. Kiri merah = jual agresif, kanan hijau = beli agresif. Garis emas = harga sekarang. Perkiraan dari candle 1 menit.</p>
+  <canvas id="pf" height="420"></canvas>
+</div>
+
+<details>
+  <summary>Cara membaca dan batasannya</summary>
+  <p><b>Beli/jual agresif</b> adalah transaksi yang langsung memakan harga (market order). Kalau hijau lebih besar, pembeli yang mendorong harga. Ini data transaksi sungguhan dari bursa, bukan tebakan dari tick.</p>
+  <p><b>Absorption:</b> kalau penjual agresif dominan tapi harga tidak turun, ada pembeli besar yang menampung lewat limit order. Itu sering mendahului pantulan. Kebalikannya berlaku untuk pembeli.</p>
+  <p><b>Sumber:</b> Binance XAUUSDT adalah kontrak perpetual emas yang aktif 24 jam. PAXG adalah token emas (1 token = 1 troy ounce). Harganya bisa beda beberapa dolar dari harga broker MT5 kamu, jadi pakai dashboard ini untuk melihat arah dan kekuatan, bukan angka entry persis.</p>
+  <p><b>Kalau tidak tersambung:</b> provider internet mungkin memblokir bursa. Coba sumber lain di pojok kanan atas, atau pakai jaringan lain.</p>
+  <p>Hanya untuk analisa, bukan rekomendasi trading.</p>
+</details>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>v==null||isNaN(v)?'—':v.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtS=(v,d=0)=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d);
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')};
+const hms=t=>{const d=new Date(t);return hm(t)+':'+String(d.getSeconds()).padStart(2,'0')};
+
+const SRC={
+ bf:{name:'Binance Futures XAUUSDT',kl:'https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=1m&limit=500',agg:'https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAUUSDT&limit=1000',dep:'https://fapi.binance.com/fapi/v1/depth?symbol=XAUUSDT&limit=50',ws:'wss://fstream.binance.com/stream?streams=xauusdt@aggTrade/xauusdt@depth20@500ms/xauusdt@kline_1m',kind:'bn'},
+ bs:{name:'Binance Spot PAXGUSDT',kl:'https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=1m&limit=500',agg:'https://api.binance.com/api/v3/aggTrades?symbol=PAXGUSDT&limit=1000',dep:'https://api.binance.com/api/v3/depth?symbol=PAXGUSDT&limit=50',ws:'wss://stream.binance.com:9443/stream?streams=paxgusdt@aggTrade/paxgusdt@depth20@1000ms/paxgusdt@kline_1m',kind:'bn'},
+ okx:{name:'OKX PAXG-USDT',kl:'https://www.okx.com/api/v5/market/candles?instId=PAXG-USDT&bar=1m&limit=300',agg:'https://www.okx.com/api/v5/market/trades?instId=PAXG-USDT&limit=500',dep:'https://www.okx.com/api/v5/market/books?instId=PAXG-USDT&sz=50',ws:'wss://ws.okx.com:8443/ws/v5/public',kind:'okx'}
+};
+
+let S={},ws=null,ping=null,retry=null,gen=0;
+function reset(){S={bars:new Map(),trades:[],bids:[],asks:[],last:null,open24:null,connected:false}}
+
+function bar(t){const m=Math.floor(t/60000)*60000;let b=S.bars.get(m);if(!b){b={t:m,o:null,h:-Infinity,l:Infinity,c:null,buy:0,sell:0,kl:false};S.bars.set(m,b)}return b}
+function addTrade(t,p,q,side,fromWs){
+ S.trades.push({t,p,q,side});
+ const b=bar(t);
+ if(!b.kl){if(b.o==null)b.o=p;b.h=Math.max(b.h,p);b.l=Math.min(b.l,p);b.c=p;if(side>0)b.buy+=q;else b.sell+=q}
+ S.last=p;
+}
+function trimTrades(){const cut=Date.now()-3600e3;let i=0;while(i<S.trades.length&&S.trades[i].t<cut)i++;if(i)S.trades.splice(0,i);
+ const keys=[...S.bars.keys()].sort((a,b)=>a-b);while(keys.length>600)S.bars.delete(keys.shift())}
+
+function status(txt,ok){$('status').textContent=txt;$('dot').style.background=ok?'var(--buy)':ok===false?'var(--sell)':'var(--neu)'}
+function err(msg){const e=$('err');if(!msg){e.style.display='none';return}e.textContent=msg;e.style.display='block'}
+
+async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+
+async function backfill(src,g){
+ if(src.kind==='bn'){
+  const kl=await getJSON(src.kl);if(g!==gen)return;
+  for(const k of kl){const b=bar(k[0]);Object.assign(b,{o:+k[1],h:+k[2],l:+k[3],c:+k[4],buy:+k[9],sell:+k[5]-+k[9],kl:true})}
+  S.last=+kl[kl.length-1][4];
+  try{const ag=await getJSON(src.agg);if(g!==gen)return;for(const a of ag)S.trades.push({t:a.T,p:+a.p,q:+a.q,side:a.m?-1:1})}catch(e){}
+  try{const d=await getJSON(src.dep);if(g!==gen)return;S.bids=d.bids.map(x=>[+x[0],+x[1]]);S.asks=d.asks.map(x=>[+x[0],+x[1]])}catch(e){}
+ }else{
+  const kl=await getJSON(src.kl);if(g!==gen)return;
+  for(const k of kl.data.slice().reverse()){const b=bar(+k[0]);Object.assign(b,{o:+k[1],h:+k[2],l:+k[3],c:+k[4],buy:0,sell:0,nodelta:true})}
+  S.last=+kl.data[0][4];
+  try{const tr=await getJSON(src.agg);if(g!==gen)return;for(const a of tr.data.slice().reverse())addTrade(+a.ts,+a.px,+a.sz,a.side==='buy'?1:-1)}catch(e){}
+ }
+}
+
+function connect(){
+ const key=$('src').value,src=SRC[key],g=++gen;
+ if(ws){try{ws.close()}catch(e){}ws=null}
+ clearInterval(ping);clearTimeout(retry);reset();err('');status('mengambil data '+src.name+'…');
+ $('thrUnit').textContent=key==='bf'?'oz':'token';
+ backfill(src,g).catch(e=>{if(g===gen)err('Riwayat dari '+src.name+' tidak bisa diambil ('+e.message+'). Data live tetap dicoba. Kalau tetap kosong, kemungkinan diblokir provider internet: coba sumber lain atau jaringan lain.')}).finally(()=>{if(g===gen)openWS(src,g)});
+}
+
+function openWS(src,g){
+ let w;try{w=new WebSocket(src.ws)}catch(e){status('gagal terhubung',false);return}
+ ws=w;
+ w.onopen=()=>{if(g!==gen)return;status('live · '+src.name,true);S.connected=true;
+  if(src.kind==='okx'){w.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'PAXG-USDT'},{channel:'books5',instId:'PAXG-USDT'}]}));ping=setInterval(()=>{try{w.send('ping')}catch(e){}},25000)}};
+ w.onmessage=ev=>{if(g!==gen)return;if(ev.data==='pong')return;let m;try{m=JSON.parse(ev.data)}catch(e){return}
+  if(src.kind==='bn'){const d=m.data||m,e=d.e;
+   if(e==='aggTrade')addTrade(d.T,+d.p,+d.q,d.m?-1:1,true);
+   else if(e==='kline'){const k=d.k,b=bar(k.t);Object.assign(b,{o:+k.o,h:+k.h,l:+k.l,c:+k.c,buy:+k.V,sell:+k.v-+k.V,kl:true});S.last=+k.c}
+   else if(d.b&&d.a||d.bids&&d.asks){S.bids=(d.b||d.bids).map(x=>[+x[0],+x[1]]);S.asks=(d.a||d.asks).map(x=>[+x[0],+x[1]])}
+  }else if(m.arg&&m.data){
+   if(m.arg.channel==='trades')for(const a of m.data)addTrade(+a.ts,+a.px,+a.sz,a.side==='buy'?1:-1,true);
+   else if(m.arg.channel==='books5'){const d=m.data[0];S.bids=d.bids.map(x=>[+x[0],+x[1]]);S.asks=d.asks.map(x=>[+x[0],+x[1]])}
+  }};
+ w.onclose=()=>{if(g!==gen)return;S.connected=false;status('terputus, menyambung ulang…',false);retry=setTimeout(()=>{if(g===gen)openWS(src,g)},3000)};
+ w.onerror=()=>{if(g!==gen)return;err('Koneksi live ke '+src.name+' gagal. Kemungkinan diblokir provider internet. Coba sumber lain di kanan atas, atau ganti jaringan.')};
+}
+
+/* ---------- perhitungan ---------- */
+function sortedBars(){return [...S.bars.values()].filter(b=>b.o!=null&&isFinite(b.h)).sort((a,b)=>a.t-b.t)}
+function winTrades(ms){const cut=Date.now()-ms;let b=0,s=0,p0=null,p1=null;for(const x of S.trades){if(x.t<cut)continue;if(p0==null)p0=x.p;p1=x.p;if(x.side>0)b+=x.q;else s+=x.q}return {b,s,dp:p0==null?0:p1-p0,n:b+s}}
+function winBars(n){const bs=sortedBars().slice(-n);let b=0,s=0;for(const x of bs){b+=x.buy;s+=x.sell}return {b,s,dp:bs.length?bs[bs.length-1].c-bs[0].o:0,n:b+s,nodelta:bs.some(x=>x.nodelta)}}
+function windowStat(min){
+ const t=winTrades(min*60e3);
+ if(min<=5&&t.n>0)return t;
+ const w=winBars(min);
+ if(w.nodelta&&t.n>0)return t;
+ return w;
+}
+function verdict(p){if(p>=.60)return['Pembeli kuat','k-buy'];if(p>=.53)return['Pembeli unggul','k-buy'];if(p>.47)return['Seimbang','k-neu'];if(p>.40)return['Penjual unggul','k-sell'];return['Penjual kuat','k-sell']}
+function bookImb(){const B=S.bids.slice(0,20).reduce((a,x)=>a+x[1],0),A=S.asks.slice(0,20).reduce((a,x)=>a+x[1],0);return B+A>0?{p:B/(B+A),B,A}:null}
+
+/* ---------- tampilan ---------- */
+const WINS=[['1 menit',1],['5 menit',5],['15 menit',15],['1 jam',60]];
+function buildTugs(){$('tugs').innerHTML=[...WINS.map(([l],i)=>`<div class="row"><div class="lab">${l}</div><div class="tug" id="tg${i}"><div class="b"></div><div class="s"></div><div class="mid"></div><span class="tl"></span><span class="tr"></span></div><div class="chip k-neu" id="ch${i}">—</div></div>`),`<div class="row"><div class="lab">Antrean limit</div><div class="tug" id="tgB"><div class="b"></div><div class="s"></div><div class="mid"></div><span class="tl"></span><span class="tr"></span></div><div class="chip k-neu" id="chB">—</div></div>`].join('')}
+function setTug(id,chipId,p,labL,labR,vtxt,cls){const el=$(id);if(!el)return;el.querySelector('.b').style.width=(p*100)+'%';el.querySelector('.tl').textContent=labL;el.querySelector('.tr').textContent=labR;const c=$(chipId);const[v,d]=vtxt.split(' · ');const a=document.createElement('span');a.textContent=v;c.replaceChildren(a);if(d){const b=document.createElement('span');b.className='dl';b.textContent=' · '+d;c.appendChild(b)}c.className='chip '+cls}
+
+function renderTop(){
+ const bs=sortedBars();if(!bs.length&&S.last==null)return;
+ const last=S.last??bs[bs.length-1].c;
+ $('price').textContent=fmt(last,2);
+ const ref=bs.length>60?bs[bs.length-61].c:bs.length?bs[0].o:last;
+ const ch=last-ref;$('chg').textContent=fmtS(ch,2)+' ('+fmtS(ch/ref*100,2)+'%) · 1 jam';$('chg').style.color=ch>=0?'var(--buy)':'var(--sell)';
+}
+function renderTugs(){
+ const st=WINS.map(([l,m])=>windowStat(m));
+ st.forEach((w,i)=>{if(!w.n){setTug('tg'+i,'ch'+i,.5,'','','belum ada data','k-neu');return}const p=w.b/w.n;const[v,c]=verdict(p);setTug('tg'+i,'ch'+i,p,Math.round(p*100)+'%',Math.round((1-p)*100)+'%',v+' · '+fmtS(w.b-w.s,1),c)});
+ const bi=bookImb();
+ if(bi){const p=bi.p;const v=p>=.6?['Beli tebal','k-buy']:p<=.4?['Jual tebal','k-sell']:['Seimbang','k-neu'];setTug('tgB','chB',p,Math.round(p*100)+'%',Math.round((1-p)*100)+'%',v[0],v[1])}
+ return {st,bi};
+}
+function renderVerdict({st,bi}){
+ const [w1,w5,w15,w60]=st;const why=[];
+ if(!w5.n&&!w15.n){$('vbig').textContent='—';return}
+ const p5=w5.n?w5.b/w5.n:.5,p15=w15.n?w15.b/w15.n:.5,p60=w60.n?w60.b/w60.n:.5;
+ const score=(p5-.5)*0.45+(p15-.5)*0.35+(p60-.5)*0.2;
+ let big,col;
+ if(score>0.06){big='PEMBELI KUAT';col='var(--buy)'}else if(score>0.02){big='Pembeli unggul';col='var(--buy)'}else if(score<-0.06){big='PENJUAL KUAT';col='var(--sell)'}else if(score<-0.02){big='Penjual unggul';col='var(--sell)'}else{big='Seimbang';col='#c9d3dc'}
+ $('vbig').textContent=big;$('vbig').style.color=col;
+ why.push(`5 menit: ${Math.round(p5*100)}% beli / ${Math.round((1-p5)*100)}% jual, delta ${fmtS(w5.b-w5.s,1)}.`);
+ why.push(`15 menit: ${Math.round(p15*100)}% beli, harga ${fmtS(w15.dp,2)}.`);
+ if(p5<=.45&&w5.dp>=0)why.push('Penjual agresif tapi harga tidak turun: ada pembeli besar menampung (absorption). Waspada pantulan naik.');
+ if(p5>=.55&&w5.dp<=0)why.push('Pembeli agresif tapi harga tidak naik: ada penjual besar menampung (absorption). Waspada harga berbalik turun.');
+ if(w15.n&&w15.dp>0&&w15.b<w15.s)why.push('Harga naik 15 menit terakhir tapi delta negatif: kenaikan lemah, kurang didukung pembeli.');
+ if(w15.n&&w15.dp<0&&w15.b>w15.s)why.push('Harga turun 15 menit terakhir tapi delta positif: penurunan lemah, ada pembeli masuk.');
+ if(bi){if(bi.p>=.6)why.push(`Antrean beli ${fmt(bi.B/bi.A,1)}× lebih tebal dari antrean jual: ada bantalan di bawah harga.`);else if(bi.p<=.4)why.push(`Antrean jual ${fmt(bi.A/bi.B,1)}× lebih tebal: ada tembok di atas harga.`)}
+ if((p5-.5)*(p60-.5)<0&&Math.abs(p5-.5)>.05)why.push('Arah 5 menit berlawanan dengan 1 jam: kemungkinan baru pantulan, tunggu konfirmasi.');
+ $('why').replaceChildren(...why.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+}
+
+function renderBook(){
+ const mk=(rows,cls)=>{const mx=Math.max(1e-9,...rows.map(r=>r[1]));let cum=0;return rows.map(r=>{cum+=r[1];return `<tr><td style="color:${cls}">${fmt(r[0],2)}</td><td>${fmt(r[1],r[1]<10?3:1)}<span class="bar" style="width:${r[1]/mx*100}%;background:${cls}"></span></td><td>${fmt(cum,1)}</td></tr>`})};
+ const a=S.asks.slice(0,10),b=S.bids.slice(0,10);
+ $('asks').innerHTML=mk(a,'var(--sell)').reverse().join('');$('bids').innerHTML=mk(b,'var(--buy)').join('');
+ if(a.length&&b.length)$('mid').textContent='spread '+fmt(a[0][0]-b[0][0],2);
+}
+function renderTape(){
+ const tr=S.trades;if(!tr.length)return;
+ let thr=parseFloat($('thr').value);
+ if(!(thr>0)){const qs=tr.map(x=>x.q).sort((a,b)=>a-b);thr=qs[Math.floor(qs.length*.98)]||0}
+ const big=tr.filter(x=>x.q>=thr).slice(-25).reverse();
+ $('tape').innerHTML=big.map(x=>`<tr><td>${hms(x.t)}</td><td style="color:${x.side>0?'var(--buy)':'var(--sell)'};font-weight:700">${x.side>0?'BELI':'JUAL'}</td><td>${fmt(x.q,x.q<10?3:1)}</td><td>${fmt(x.p,2)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--mut)">belum ada</td></tr>';
+}
+
+function prep(cv,h){const dpr=window.devicePixelRatio||1,w=cv.clientWidth;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.font='11px system-ui';return [c,w]}
+function renderChart(){
+ const n=+$('span').value,bs=sortedBars().slice(-n);const cv=$('cv');const H=Math.max(380,Math.min(560,cv.clientWidth*0.7));const [c,W]=prep(cv,H);
+ if(bs.length<2){c.fillStyle='#8b98a5';c.fillText('Menunggu data…',10,20);return}
+ const R=58,L=6,h1=H*0.56,h2=H*0.22,h3=H*0.14,g=8,y1=4,y2=y1+h1+g,y3=y2+h2+g;
+ const lo=Math.min(...bs.map(b=>b.l)),hi=Math.max(...bs.map(b=>b.h));const pad=(hi-lo)*0.05||1;
+ const Y=v=>y1+h1-(v-(lo-pad))/((hi+pad)-(lo-pad))*h1;
+ const step=(W-L-R)/bs.length,bw=Math.max(1,step*0.7),X=i=>L+i*step+step/2;
+ let cvd=0;const cv2=bs.map(b=>cvd+=b.buy-b.sell);const cl=Math.min(0,...cv2),chh=Math.max(0,...cv2);const Y2=v=>y2+h2-(v-cl)/((chh-cl)||1)*h2;
+ const dmax=Math.max(1e-9,...bs.map(b=>Math.abs(b.buy-b.sell)));const Y3=v=>y3+h3/2-v/dmax*(h3/2);
+ c.strokeStyle='#1f2a36';c.fillStyle='#8b98a5';c.lineWidth=1;
+ for(let k=0;k<=4;k++){const v=lo-pad+((hi+pad)-(lo-pad))*k/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(fmt(v,2),W-R+4,y+4)}
+ c.beginPath();c.moveTo(L,Y2(0));c.lineTo(W-R,Y2(0));c.strokeStyle='#3a4756';c.stroke();
+ c.fillText('CVD',W-R+4,y2+12);c.fillText(fmtS(cvd,0),W-R+4,Y2(cvd)+4);
+ c.beginPath();c.moveTo(L,Y3(0));c.lineTo(W-R,Y3(0));c.stroke();c.fillText('Delta',W-R+4,y3+12);
+ bs.forEach((b,i)=>{const up=b.c>=b.o,col=up?'#1fbf75':'#f0454b';c.strokeStyle=col;c.fillStyle=col;c.beginPath();c.moveTo(X(i),Y(b.h));c.lineTo(X(i),Y(b.l));c.stroke();const t=Y(Math.max(b.o,b.c));c.fillRect(X(i)-bw/2,t,bw,Math.max(1,Math.abs(Y(b.o)-Y(b.c))));
+  const d=b.buy-b.sell;c.fillStyle=b.nodelta?'#3a4756':d>=0?'#1fbf75':'#f0454b';const yy=Y3(Math.max(0,d));c.fillRect(X(i)-bw/2,yy,bw,Math.max(1,Math.abs(Y3(d)-Y3(0))))});
+ c.beginPath();cv2.forEach((v,i)=>{i?c.lineTo(X(i),Y2(v)):c.moveTo(X(i),Y2(v))});c.strokeStyle='#e8b931';c.lineWidth=2;c.stroke();c.lineWidth=1;
+ const last=S.last??bs[bs.length-1].c;c.setLineDash([4,3]);c.strokeStyle='#e8b931';c.beginPath();c.moveTo(L,Y(last));c.lineTo(W-R,Y(last));c.stroke();c.setLineDash([]);
+ c.fillStyle='#e8b931';c.fillRect(W-R+1,Y(last)-8,R-2,16);c.fillStyle='#0b0f14';c.fillText(fmt(last,2),W-R+4,Y(last)+4);
+ c.fillStyle='#8b98a5';const every=Math.max(1,Math.ceil(bs.length/(W/80)));bs.forEach((b,i)=>{if(i%every===0)c.fillText(hm(b.t),X(i)-12,H-2)});
+}
+function renderProfile(){
+ const n=+$('span').value,bs=sortedBars().slice(-n);const cv=$('pf');
+ if(bs.length<2){prep(cv,120);return}
+ const lo=Math.floor(Math.min(...bs.map(b=>b.l))),hi=Math.ceil(Math.max(...bs.map(b=>b.h)));let sz=1;while((hi-lo)/sz>70)sz*=2;
+ const N=Math.ceil((hi-lo)/sz)||1,B=new Array(N).fill(0),S2=new Array(N).fill(0);
+ for(const b of bs){const a=Math.floor((b.l-lo)/sz),z=Math.min(N-1,Math.floor((b.h-lo)/sz)),k=z-a+1;for(let j=a;j<=z;j++){B[j]+=b.buy/k;S2[j]+=b.sell/k}}
+ const rh=Math.max(7,Math.min(14,420/N)),H=N*rh+24;const [c,W]=prep(cv,H);const L=62,cx=L+(W-L-8)/2,half=(W-L-8)/2-4;
+ const mx=Math.max(1e-9,...B,...S2);let poc=0;for(let j=0;j<N;j++)if(B[j]+S2[j]>B[poc]+S2[poc])poc=j;
+ c.fillStyle='#8b98a5';c.fillText('← jual',cx-44,12);c.fillText('beli →',cx+6,12);
+ for(let j=0;j<N;j++){const y=18+(N-1-j)*rh;c.fillStyle='#f0454b';c.globalAlpha=j===poc?1:.75;c.fillRect(cx-S2[j]/mx*half,y,S2[j]/mx*half,rh-1);c.fillStyle='#1fbf75';c.fillRect(cx,y,B[j]/mx*half,rh-1);c.globalAlpha=1;
+  const p=lo+j*sz;if(j===poc||j%Math.max(1,Math.round(5/sz))===0){c.fillStyle=j===poc?'#e8b931':'#8b98a5';c.fillText((j===poc?'POC ':'')+fmt(p,0),2,y+rh-2)}}
+ const last=S.last??bs[bs.length-1].c;const yl=18+(N-1-(last-lo)/sz)*rh+rh/2;c.strokeStyle='#e8b931';c.setLineDash([4,3]);c.beginPath();c.moveTo(L,yl);c.lineTo(W-8,yl);c.stroke();c.setLineDash([]);
+ c.strokeStyle='#3a4756';c.beginPath();c.moveTo(cx,18);c.lineTo(cx,H-4);c.stroke();
+}
+
+function tick(){try{trimTrades();renderTop();const r=renderTugs();renderVerdict(r);renderBook();renderTape();renderChart();renderProfile()}catch(e){console.error(e)}}
+buildTugs();
+$('src').addEventListener('change',connect);
+$('span').addEventListener('change',tick);
+$('thr').addEventListener('input',renderTape);
+window.addEventListener('resize',tick);
+setInterval(tick,700);
+connect();
+}
+</script>
+</body>
+</html>
