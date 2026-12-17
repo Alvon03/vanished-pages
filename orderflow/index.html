@@ -46,6 +46,13 @@ td:first-child,th:first-child{text-align:left}
 .ladder .bar{position:absolute;top:2px;bottom:2px;right:0;opacity:.28;border-radius:3px}
 .tape{max-height:340px;overflow:auto}
 .err{display:none;background:#3a1518;border:1px solid #f0454b66;color:#ffd5d7;padding:10px 12px;border-radius:8px;margin-top:12px;font-size:14px}
+.banner{margin-top:12px;border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;border:2px solid var(--line);background:var(--panel)}
+.bnsig{font-size:64px;font-weight:900;letter-spacing:2px;line-height:1}
+.bnsub{font-size:15px;font-weight:700;margin-top:6px}
+.bnlv{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;font-size:15px;font-variant-numeric:tabular-nums}
+.bnlv span{color:var(--mut);font-size:12px;display:block}
+.bnwhy{flex-basis:100%;font-size:13.5px;color:#c9d3dc;margin:0;padding-left:18px}
+@media(max-width:560px){.bnsig{font-size:46px}.bnlv{grid-template-columns:repeat(2,auto)}}
 .sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:4px 0 10px}
 .sig div{background:#0e141b;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 .sig b{display:block;font-size:14px;margin-top:2px}
@@ -86,6 +93,12 @@ summary{cursor:pointer;color:var(--ink)}
 </div>
 
 <div class="err" id="err"></div>
+
+<div class="banner" id="bn">
+  <div><div class="bnsig" id="bnsig">…</div><div class="bnsub" id="bnsub">menghitung indikator</div></div>
+  <div class="bnlv" id="bnlv"></div>
+  <ul class="bnwhy" id="bnwhy"></ul>
+</div>
 
 <div class="verdict" id="vbox">
   <div>
@@ -385,9 +398,39 @@ function vprof(bs,n){const a=bs.slice(-n);if(!a.length)return null;const lo=Math
  while(acc<0.7*tot&&(i>0||j<N-1)){const up=j<N-1?V[j+1]:-1,dn=i>0?V[i-1]:-1;if(up>=dn){j++;acc+=up}else{i--;acc+=dn}}
  return {lo,sz,N,V,poc:lo+(pm+0.5)*sz,vah:lo+(j+1)*sz,val:lo+i*sz,vi:i,vj:j,pm}}
 function tvOff(){const v=parseFloat($('tvoff').value);return isFinite(v)?v:0}
+
+function lastM5(){const b0=Math.floor(Date.now()/300e3)*300e3-300e3;const xs=sortedBars().filter(b=>b.t>=b0&&b.t<b0+300e3);if(!xs.length)return null;return {o:xs[0].o,c:xs[xs.length-1].c,h:Math.max(...xs.map(b=>b.h)),l:Math.min(...xs.map(b=>b.l)),t:b0}}
+function renderBanner(o){
+ const {bs,n,big,sm,vp,last,off}=o;const m5=lastM5();const m5r=m5&&m5.c<m5.o,m5g=m5&&m5.c>m5.o;
+ const wtDn=o.crossDn||(o.a1>=53&&o.a1<o.a2),wtUp=o.crossUp||(o.a1<=-53&&o.a1>o.a2);
+ let side=0,ready=false,sub='',bg='var(--panel)',bc='var(--line)',fc='#c9d3dc',txt='TUNGGU';
+ if(o.brokeDn){side=-1;ready=true;sub='Kanal 8 jam jebol ke bawah'}
+ else if(o.brokeUp){side=1;ready=true;sub='Kanal 8 jam jebol ke atas'}
+ else if(o.hiZ>=1.5&&wtDn){side=-1;ready=!!m5r;sub=ready?'Harga mahal + momentum turun + M5 merah':'Harga mahal + momentum turun · tunggu M5 tutup merah'}
+ else if(o.loZ<=-1.5&&wtUp){side=1;ready=!!m5g;sub=ready?'Harga murah + momentum naik + M5 hijau':'Harga murah + momentum naik · tunggu M5 tutup hijau'}
+ else if(o.hiZ>=1.5){side=-1;sub='Harga mahal · tunggu WaveTrend potong turun'}
+ else if(o.loZ<=-1.5){side=1;sub='Harga murah · tunggu WaveTrend potong naik'}
+ else sub='Harga di tengah kanal · tidak ada sinyal';
+ if(side<0){txt=ready?'SELL':'SIAP SELL';fc=ready?'#fff':'var(--sell)';bg=ready?'#b3262c':'#2a1416';bc='var(--sell)'}
+ if(side>0){txt=ready?'BUY':'SIAP BUY';fc=ready?'#fff':'var(--buy)';bg=ready?'#148a54':'#0f2419';bc='var(--buy)'}
+ const el=$('bn');el.style.background=bg;el.style.borderColor=bc;$('bnsig').textContent=txt;$('bnsig').style.color=fc;$('bnsub').textContent=sub;$('bnsub').style.color=ready?'#fff':'#c9d3dc';
+ const lv=[];
+ if(side){const rec=bs.slice(-4);const ext=side<0?Math.max(...rec.map(b=>b.h)):Math.min(...rec.map(b=>b.l));const tr=bs.slice(-15).map((b,i,a)=>i?Math.max(b.h-b.l,Math.abs(b.h-a[i-1].c),Math.abs(b.l-a[i-1].c)):b.h-b.l).slice(1);const atr=tr.reduce((x,y)=>x+y,0)/tr.length;
+  const buf=Math.max(1.5,atr*0.3);let sl=(side<0?Math.max(ext,last):Math.min(ext,last))-side*buf;if(Math.abs(sl-last)<atr*0.6)sl=last-side*atr*0.6;const mids=[sm&&sm.at(n),big&&big.at(n),vp.poc].filter(x=>x!=null&&side*(x-last)>1).sort((a,b)=>side*(a-b));
+  const tp1=mids[0]??last+side*Math.abs(last-sl)*1.5,tp2=mids[1]??tp1+side*Math.abs(last-sl);
+  const rr=Math.abs(tp1-last)/Math.max(1e-9,Math.abs(last-sl));
+  lv.push(['Entry',fmt(last+off,1)],['SL',fmt(sl+off,1)],['TP1',fmt(tp1+off,1)],['TP2',fmt(tp2+off,1)],['R:R TP1','1 : '+fmt(rr,1)]);
+  if(rr<1){lv.push(['Catatan','R:R kecil'])}
+ }
+ $('bnlv').replaceChildren(...lv.map(([a,b])=>{const d=document.createElement('div');const s=document.createElement('span');s.textContent=a;d.append(s,document.createTextNode(b));return d}));
+ const w=[];const vb=$('vbig').textContent;if(vb&&vb!=='—')w.push('Order flow: '+vb.toLowerCase()+((side<0&&/PEMBELI|Pembeli/.test(vb))||(side>0&&/PENJUAL|Penjual/.test(vb))?' (berlawanan, hati-hati)':''));
+ if(m5)w.push('Candle M5 terakhir (tutup '+hm(m5.t+300e3)+'): '+(m5r?'merah':m5g?'hijau':'doji'));
+ w.push('Kanal 25 jam '+fmtS((last-(big?big.at(n):last))/(big?big.sd:1),1)+'σ · kanal 8 jam '+fmtS((last-(sm?sm.at(n):last))/(sm?sm.sd:1),1)+'σ · WaveTrend '+fmt(o.a1,0));
+ $('bnwhy').replaceChildren(...w.map(t=>{const li=document.createElement('li');li.textContent=t;return li}));
+}
 function renderTV(){
  const cv=$('tv');const bs=tvBars();
- if(bs.length<40){const [c]=prep(cv,140);c.fillStyle='#8b98a5';c.fillText(TV.err||'Mengambil candle M15…',10,20);$('tvv').textContent='—';$('tvsig').innerHTML='';$('tvlv').textContent='';return}
+ if(bs.length<40){$('bnsig').textContent='…';$('bnsub').textContent=TV.err||'mengambil candle M15';const [c]=prep(cv,140);c.fillStyle='#8b98a5';c.fillText(TV.err||'Mengambil candle M15…',10,20);$('tvv').textContent='—';$('tvsig').innerHTML='';$('tvlv').textContent='';return}
  const big=regr(bs,100),sm=regr(bs,32),vp=vprof(bs,+$('tvvp').value),wt=waveTrend(bs),mode=$('tvch').value,off=tvOff();
  const show=bs.slice(cv.clientWidth<600?-64:-120),s0=bs.length-show.length,last=bs[bs.length-1].c,n=bs.length-1;
  /* ---- sinyal ---- */
@@ -409,6 +452,7 @@ function renderTV(){
  else if(hiZ>=1.5){v='Waspada SELL · tunggu WaveTrend potong turun';col='#f5a3a6';why='Harga sudah mahal di kanal, tapi momentum belum berbalik.'}
  else if(loZ<=-1.5){v='Waspada BUY · tunggu WaveTrend potong naik';col='#8fe0b8';why='Harga sudah murah di kanal, tapi momentum belum berbalik.'}
  $('tvv').textContent=v;$('tvv').style.color=col;
+ renderBanner({v,brokeDn,brokeUp,hiZ,loZ,a1,a2,crossDn,crossUp,bs,n,big,sm,vp,last,off,why});
  const cards=[['Kanal 25 jam '+(big&&big.k<0?'(turun)':'(naik)'),big?z(zb)+' · '+zLab(zb):'—'],['Kanal 8 jam '+(sm&&sm.k<0?'(turun)':'(naik)'),sm?z(zs)+' · '+zLab(zs):'—'],['Volume profile',vpLab],['WaveTrend '+fmt(a1,0)+' / '+fmt(a2,0),wtLab],['Alasan',why]];
  $('tvsig').replaceChildren(...cards.map(([a,b])=>{const d=document.createElement('div');d.textContent=a;const bb=document.createElement('b');bb.textContent=b;d.appendChild(bb);return d}));
  const lv=[['POC',vp.poc],['VAH',vp.vah],['VAL',vp.val]];if(sm)lv.push(['8j tengah',sm.at(n)],['8j +2σ',sm.at(n)+2*sm.sd],['8j −2σ',sm.at(n)-2*sm.sd]);if(big)lv.push(['25j tengah',big.at(n)],['25j +2σ',big.at(n)+2*big.sd],['25j −2σ',big.at(n)-2*big.sd]);
