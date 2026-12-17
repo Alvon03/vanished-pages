@@ -46,6 +46,12 @@ td:first-child,th:first-child{text-align:left}
 .ladder .bar{position:absolute;top:2px;bottom:2px;right:0;opacity:.28;border-radius:3px}
 .tape{max-height:340px;overflow:auto}
 .err{display:none;background:#3a1518;border:1px solid #f0454b66;color:#ffd5d7;padding:10px 12px;border-radius:8px;margin-top:12px;font-size:14px}
+.sig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:4px 0 10px}
+.sig div{background:#0e141b;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.sig b{display:block;font-size:14px;margin-top:2px}
+.tvv{font-size:20px;font-weight:800;margin:2px 0 6px}
+.lvls{font-size:13px;color:#c9d3dc;font-variant-numeric:tabular-nums}
+.lvls span{display:inline-block;margin:2px 12px 2px 0}
 details{margin-top:12px;color:#c9d3dc;font-size:14px}
 summary{cursor:pointer;color:var(--ink)}
 @media(max-width:560px){.row{grid-template-columns:58px 1fr 104px}.chip .dl{display:none}.px{font-size:24px}.chip{font-size:11.5px;padding:4px 5px}}
@@ -89,6 +95,20 @@ summary{cursor:pointer;color:var(--ink)}
   <ul class="why" id="why"><li>Menunggu data…</li></ul>
 </div>
 
+<div class="card" id="tvcard">
+  <h2>Kanal regresi + Volume Profile + WaveTrend (M15)</h2>
+  <p class="sub">Metode seperti chart TradingView: harga cenderung kembali ke garis tengah kanal. POC = harga dengan volume terbesar, VAH/VAL = batas 70% volume. WaveTrend = momentum (di atas +53 jenuh beli, di bawah −53 jenuh jual).</p>
+  <div class="ctl" style="margin-bottom:10px">
+    <select id="tvch" aria-label="Kanal yang ditampilkan"><option value="both">Kanal 25 jam + 8 jam</option><option value="big">Kanal 25 jam (100 candle)</option><option value="small">Kanal 8 jam (32 candle)</option></select>
+    <select id="tvvp" aria-label="Rentang volume profile"><option value="32">Volume profile 8 jam</option><option value="100">Volume profile 25 jam</option></select>
+    <label class="st">Koreksi ke harga MT5 <input id="tvoff" type="number" step="0.1" style="width:80px;padding:4px 6px;font-size:13px" placeholder="0"></label>
+  </div>
+  <div class="tvv" id="tvv">—</div>
+  <div class="sig" id="tvsig"></div>
+  <canvas id="tv" height="560"></canvas>
+  <div class="lvls" id="tvlv"></div>
+</div>
+
 <div class="card">
   <h2>Tarik-menarik pembeli vs penjual</h2>
   <p class="sub">Hijau = volume beli agresif (market buy). Merah = volume jual agresif (market sell). Garis putih = 50%.</p>
@@ -126,6 +146,7 @@ summary{cursor:pointer;color:var(--ink)}
   <p><b>Absorption:</b> kalau penjual agresif dominan tapi harga tidak turun, ada pembeli besar yang menampung lewat limit order. Itu sering mendahului pantulan. Kebalikannya berlaku untuk pembeli.</p>
   <p><b>Sumber:</b> Hyperliquid GOLD adalah kontrak perpetual emas yang aktif 24 jam dan tidak diblokir di Indonesia. Binance XAUUSDT juga kontrak emas, tapi sering diblokir provider. PAXG adalah token emas (1 token = 1 troy ounce). Harga tiap sumber bisa beda beberapa dolar dari harga broker MT5 kamu, jadi pakai dashboard ini untuk melihat arah dan kekuatan, bukan angka entry persis.</p>
   <p><b>Delta abu-abu:</b> untuk sumber Hyperliquid, sisi beli/jual baru terhitung sejak halaman dibuka. Candle sebelumnya tampil abu-abu. Riwayat delta disimpan di browser ini, jadi makin lama halaman sering dibuka, makin lengkap.</p>
+  <p><b>Kanal & sinyal:</b> SELL kuat bila harga di atas +1,5σ kanal lalu WaveTrend memotong turun dari area jenuh beli, atau candle M15 tutup di bawah −2σ kanal 8 jam (kanal jebol). BUY kebalikannya. "Koreksi ke harga MT5" menggeser angka level supaya sesuai harga broker kamu (isi selisih harga MT5 dikurangi harga sumber ini).</p>
   <p>Hanya untuk analisa, bukan rekomendasi trading.</p>
 </details>
 </div>
@@ -147,6 +168,7 @@ const SRC={
 };
 const AUTO=['hlg','bf','hlp','bv'];
 
+let TV={bars:[],at:0,err:null},tvTimer=null;
 let S={},ws=null,ping=null,retry=null,watchdog=null,saver=null,gen=0,curKey=null,autoIdx=-1;
 function reset(){S={bars:new Map(),trades:[],bids:[],asks:[],last:null,connected:false,since:Date.now(),msgs:0}}
 
@@ -208,6 +230,7 @@ function start(key){
  watchdog=setTimeout(()=>{if(g!==gen||S.msgs>0)return;
   if(autoIdx>=0){nextAuto()}else{err('Belum ada data dari '+src.name+' setelah 12 detik. Kemungkinan diblokir jaringan ini. Pilih "Otomatis" atau sumber lain.');status('tidak tersambung',false)}},12000);
  backfill(src,g).catch(e=>{}).finally(()=>{if(g===gen)openWS(src,g)});
+ TV={bars:[],at:0,err:null};clearInterval(tvTimer);loadTV(src,g);tvTimer=setInterval(()=>loadTV(src,g),60000);
  saver=setInterval(saveStore,30000);
 }
 
@@ -337,11 +360,98 @@ function renderProfile(){
  c.strokeStyle='#3a4756';c.beginPath();c.moveTo(cx,18);c.lineTo(cx,H-4);c.stroke();
 }
 
-function tick(){try{trimTrades();renderTop();const r=renderTugs();renderVerdict(r);renderBook();renderTape();renderChart();renderProfile()}catch(e){console.error(e)}}
+
+/* ---------- kanal regresi, volume profile, WaveTrend (M15) ---------- */
+async function loadTV(src,g){
+ try{
+  let bs;
+  if(src.kind==='hl'){const now=Date.now();const cs=await getJSON(HL,{type:'candleSnapshot',req:{coin:src.coin,interval:'15m',startTime:now-320*900e3,endTime:now}});
+   bs=cs.map(k=>({t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v}))}
+  else{const kl=await getJSON(src.kl.replace('interval=1m&limit=500','interval=15m&limit=320'));bs=kl.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}
+  if(g!==gen)return;TV.bars=bs.filter(b=>isFinite(b.c)).sort((a,b)=>a.t-b.t);TV.at=Date.now();TV.err=null;
+ }catch(e){if(g===gen)TV.err='Data M15 belum bisa diambil, dicoba lagi tiap menit.'}
+}
+function tvBars(){const bs=TV.bars.map(b=>({...b}));if(!bs.length)return bs;const L=bs[bs.length-1];
+ if(S.last!=null&&Date.now()-L.t<900e3){L.c=S.last;L.h=Math.max(L.h,S.last);L.l=Math.min(L.l,S.last)}return bs}
+function regr(bs,n){if(bs.length<n)return null;const a=bs.slice(-n);let sx=0,sy=0,sxx=0,sxy=0;a.forEach((b,i)=>{sx+=i;sy+=b.c;sxx+=i*i;sxy+=i*b.c});
+ const k=(n*sxy-sx*sy)/(n*sxx-sx*sx),c0=(sy-k*sx)/n;let ss=0;a.forEach((b,i)=>{const r=b.c-(c0+k*i);ss+=r*r});const sd=Math.sqrt(ss/n);
+ const i0=bs.length-n;return {n,i0,k,c0,sd,at:i=>c0+k*(i-i0),mid:c0+k*(n-1)}}
+function emaA(x,p){const al=2/(p+1),e=[x[0]];for(let i=1;i<x.length;i++)e.push(al*x[i]+(1-al)*e[i-1]);return e}
+function waveTrend(bs){if(bs.length<40)return null;const ap=bs.map(b=>(b.h+b.l+b.c)/3);const esa=emaA(ap,10);const d=emaA(ap.map((v,i)=>Math.abs(v-esa[i])),10);
+ const ci=ap.map((v,i)=>d[i]>0?(v-esa[i])/(0.015*d[i]):0);const w1=emaA(ci,21);const w2=w1.map((v,i)=>{const s=w1.slice(Math.max(0,i-3),i+1);return s.reduce((a,b)=>a+b,0)/s.length});return {w1,w2}}
+function vprof(bs,n){const a=bs.slice(-n);if(!a.length)return null;const lo=Math.floor(Math.min(...a.map(b=>b.l))),hi=Math.ceil(Math.max(...a.map(b=>b.h)));let sz=1;while((hi-lo)/sz>80)sz*=2;
+ const N=Math.max(1,Math.ceil((hi-lo)/sz)),V=new Array(N).fill(0);for(const b of a){const i=Math.max(0,Math.floor((b.l-lo)/sz)),j=Math.min(N-1,Math.floor((b.h-lo)/sz));const v=(b.v||1)/(j-i+1);for(let q=i;q<=j;q++)V[q]+=v}
+ let pm=0;V.forEach((v,i)=>{if(v>V[pm])pm=i});const tot=V.reduce((x,y)=>x+y,0);let i=pm,j=pm,acc=V[pm];
+ while(acc<0.7*tot&&(i>0||j<N-1)){const up=j<N-1?V[j+1]:-1,dn=i>0?V[i-1]:-1;if(up>=dn){j++;acc+=up}else{i--;acc+=dn}}
+ return {lo,sz,N,V,poc:lo+(pm+0.5)*sz,vah:lo+(j+1)*sz,val:lo+i*sz,vi:i,vj:j,pm}}
+function tvOff(){const v=parseFloat($('tvoff').value);return isFinite(v)?v:0}
+function renderTV(){
+ const cv=$('tv');const bs=tvBars();
+ if(bs.length<40){const [c]=prep(cv,140);c.fillStyle='#8b98a5';c.fillText(TV.err||'Mengambil candle M15…',10,20);$('tvv').textContent='—';$('tvsig').innerHTML='';$('tvlv').textContent='';return}
+ const big=regr(bs,100),sm=regr(bs,32),vp=vprof(bs,+$('tvvp').value),wt=waveTrend(bs),mode=$('tvch').value,off=tvOff();
+ const show=bs.slice(cv.clientWidth<600?-64:-120),s0=bs.length-show.length,last=bs[bs.length-1].c,n=bs.length-1;
+ /* ---- sinyal ---- */
+ const zb=big?(last-big.at(n))/big.sd:0,zs=sm?(last-sm.at(n))/sm.sd:0;
+ const w1=wt.w1,w2=wt.w2,a1=w1[n],a2=w2[n],b1=w1[n-1],b2=w2[n-1];
+ const crossDn=b1>=b2&&a1<a2,crossUp=b1<=b2&&a1>a2;
+ const cl=bs[n-1].c,smPrev=sm?sm.at(n-1):0; /* candle M15 terakhir yang sudah tutup */
+ const brokeDn=sm&&cl<smPrev-2*sm.sd,brokeUp=sm&&cl>smPrev+2*sm.sd;
+ const z=x=>(x>=0?'+':'−')+fmt(Math.abs(x),1)+'σ';
+ const zLab=x=>x>=1.5?'mahal (dekat batas atas)':x<=-1.5?'murah (dekat batas bawah)':Math.abs(x)<0.5?'di tengah':x>0?'setengah atas':'setengah bawah';
+ const vpLab=last>vp.vah?'di atas VAH (di atas area nilai)':last<vp.val?'di bawah VAL (di bawah area nilai)':last>vp.poc?'di dalam area nilai, atas POC':'di dalam area nilai, bawah POC';
+ const wtLab=(a1>=53?'jenuh beli':a1<=-53?'jenuh jual':'netral')+(crossDn?', baru potong TURUN':crossUp?', baru potong NAIK':a1>a2?', naik':', turun');
+ let v='TUNGGU',col='#c9d3dc',why='Belum ada pertemuan sinyal kanal + momentum.';
+ const hiZ=Math.max(zb,zs),loZ=Math.min(zb,zs);
+ if(brokeDn){v='SELL · kanal 8 jam jebol ke bawah';col='var(--sell)';why='Candle M15 tutup di bawah −2σ kanal 8 jam. Target POC '+fmt(vp.poc+off,1)+'.'}
+ else if(brokeUp){v='BUY · kanal 8 jam jebol ke atas';col='var(--buy)';why='Candle M15 tutup di atas +2σ kanal 8 jam. Momentum naik kuat.'}
+ else if(hiZ>=1.5&&(crossDn||(a1>=53&&a1<a2))){v='SELL · harga mahal + momentum melemah';col='var(--sell)';why='Harga di atas +1,5σ kanal dan WaveTrend turun dari area atas. Target garis tengah kanal.'}
+ else if(loZ<=-1.5&&(crossUp||(a1<=-53&&a1>a2))){v='BUY · harga murah + momentum berbalik';col='var(--buy)';why='Harga di bawah −1,5σ kanal dan WaveTrend naik dari area bawah. Target garis tengah kanal.'}
+ else if(hiZ>=1.5){v='Waspada SELL · tunggu WaveTrend potong turun';col='#f5a3a6';why='Harga sudah mahal di kanal, tapi momentum belum berbalik.'}
+ else if(loZ<=-1.5){v='Waspada BUY · tunggu WaveTrend potong naik';col='#8fe0b8';why='Harga sudah murah di kanal, tapi momentum belum berbalik.'}
+ $('tvv').textContent=v;$('tvv').style.color=col;
+ const cards=[['Kanal 25 jam '+(big&&big.k<0?'(turun)':'(naik)'),big?z(zb)+' · '+zLab(zb):'—'],['Kanal 8 jam '+(sm&&sm.k<0?'(turun)':'(naik)'),sm?z(zs)+' · '+zLab(zs):'—'],['Volume profile',vpLab],['WaveTrend '+fmt(a1,0)+' / '+fmt(a2,0),wtLab],['Alasan',why]];
+ $('tvsig').replaceChildren(...cards.map(([a,b])=>{const d=document.createElement('div');d.textContent=a;const bb=document.createElement('b');bb.textContent=b;d.appendChild(bb);return d}));
+ const lv=[['POC',vp.poc],['VAH',vp.vah],['VAL',vp.val]];if(sm)lv.push(['8j tengah',sm.at(n)],['8j +2σ',sm.at(n)+2*sm.sd],['8j −2σ',sm.at(n)-2*sm.sd]);if(big)lv.push(['25j tengah',big.at(n)],['25j +2σ',big.at(n)+2*big.sd],['25j −2σ',big.at(n)-2*big.sd]);
+ $('tvlv').replaceChildren(...lv.map(([a,b])=>{const s=document.createElement('span');s.textContent=a+' '+fmt(b+off,1);return s}));
+ /* ---- gambar ---- */
+ const H=Math.max(420,Math.min(620,cv.clientWidth*0.75));const [c,W]=prep(cv,H);
+ const R=60,L=6,VPW=Math.min(140,W*0.22),h1=H*0.72,g=10,h2=H-h1-g-18,y1=4,y2=y1+h1+g;
+ const chans=[];if(big&&mode!=='small')chans.push([big,'#5aa9ff']);if(sm&&mode!=='big')chans.push([sm,'#c084fc']);
+ let lo=Math.min(...show.map(b=>b.l)),hi=Math.max(...show.map(b=>b.h));
+ for(const [r] of chans){for(const i of [Math.max(r.i0,s0),n]){lo=Math.min(lo,r.at(i)-2*r.sd);hi=Math.max(hi,r.at(i)+2*r.sd)}}
+ const pad=(hi-lo)*0.03;lo-=pad;hi+=pad;const Y=v=>y1+h1-(v-lo)/(hi-lo)*h1;
+ const PW=W-L-R-VPW,step=PW/show.length,bw=Math.max(1,step*0.65),X=i=>L+(i-s0)*step+step/2;
+ c.strokeStyle='#1f2a36';c.fillStyle='#8b98a5';c.lineWidth=1;
+ for(let k=0;k<=5;k++){const v=lo+(hi-lo)*k/5,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(fmt(v+off,1),W-R+4,y+4)}
+ /* volume profile di kanan area candle */
+ const vx=L+PW,vmax=Math.max(...vp.V);
+ for(let q=0;q<vp.N;q++){const p0=vp.lo+q*vp.sz,yA=Y(p0+vp.sz),yB=Y(p0);const w=vp.V[q]/vmax*(VPW-6);c.fillStyle=q===vp.pm?'#e8b931':(q>=vp.vi&&q<=vp.vj)?'#c94f7c':'#4a5563';c.globalAlpha=.75;c.fillRect(vx+2,yA,w,Math.max(1,yB-yA-1));c.globalAlpha=1}
+ const hl=(p,lab,colr,dash)=>{const y=Y(p);c.strokeStyle=colr;c.setLineDash(dash);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.setLineDash([]);c.fillStyle=colr;c.fillText(lab+' '+fmt(p+off,1),vx+4,y-3)};
+ hl(vp.poc,'POC','#e8b931',[2,3]);hl(vp.vah,'VAH','#c94f7c',[6,4]);hl(vp.val,'VAL','#c94f7c',[6,4]);
+ /* kanal */
+ for(const [r,colr] of chans){const i0=Math.max(r.i0,s0);for(const [m,dash,wd] of [[0,[],2],[1,[5,4],1],[-1,[5,4],1],[2,[],1.2],[-2,[],1.2]]){c.strokeStyle=colr;c.lineWidth=wd;c.setLineDash(dash);c.globalAlpha=m===0?1:.8;c.beginPath();c.moveTo(X(i0),Y(r.at(i0)+m*r.sd));c.lineTo(X(n),Y(r.at(n)+m*r.sd));c.stroke()}c.setLineDash([]);c.globalAlpha=1;c.lineWidth=1}
+ /* candle */
+ show.forEach((b,k)=>{const i=s0+k,up=b.c>=b.o,colr=up?'#1fbf75':'#f0454b';c.strokeStyle=colr;c.fillStyle=colr;c.beginPath();c.moveTo(X(i),Y(b.h));c.lineTo(X(i),Y(b.l));c.stroke();const t=Y(Math.max(b.o,b.c));c.fillRect(X(i)-bw/2,t,bw,Math.max(1,Math.abs(Y(b.o)-Y(b.c))))});
+ c.setLineDash([4,3]);c.strokeStyle='#e8b931';c.beginPath();c.moveTo(L,Y(last));c.lineTo(W-R,Y(last));c.stroke();c.setLineDash([]);c.fillStyle='#e8b931';c.fillRect(W-R+1,Y(last)-8,R-2,16);c.fillStyle='#0b0f14';c.fillText(fmt(last+off,1),W-R+4,Y(last)+4);
+ c.fillStyle='#5aa9ff';if(mode!=='small')c.fillText('— kanal 25 jam',L+4,y1+h1-6);c.fillStyle='#c084fc';if(mode!=='big')c.fillText('— kanal 8 jam',L+(mode==='both'?96:4),y1+h1-6);
+ /* WaveTrend */
+ const Y2=v=>y2+h2/2-Math.max(-90,Math.min(90,v))/90*(h2/2);
+ c.strokeStyle='#1f2a36';for(const v of [60,53,0,-53,-60]){c.setLineDash(v===0?[]:[3,3]);c.beginPath();c.moveTo(L,Y2(v));c.lineTo(L+PW,Y2(v));c.stroke()}c.setLineDash([]);
+ c.fillStyle='#8b98a5';c.fillText('WaveTrend',W-R+4,y2+12);c.fillText('+53',W-R+4,Y2(53)+4);c.fillText('−53',W-R+4,Y2(-53)+4);
+ const line=(arr,colr,wd)=>{c.strokeStyle=colr;c.lineWidth=wd;c.beginPath();show.forEach((b,k)=>{const i=s0+k,y=Y2(arr[i]);k?c.lineTo(X(i),y):c.moveTo(X(i),y)});c.stroke();c.lineWidth=1};
+ line(w2,'#f0454b',1.5);line(w1,'#1fbf75',2);
+ for(let i=Math.max(s0+1,1);i<=n;i++){if(w1[i-1]>=w2[i-1]&&w1[i]<w2[i]&&w1[i]>20){c.fillStyle='#f0454b';c.beginPath();c.arc(X(i),Y2(w1[i]),3.5,0,7);c.fill()}if(w1[i-1]<=w2[i-1]&&w1[i]>w2[i]&&w1[i]<-20){c.fillStyle='#1fbf75';c.beginPath();c.arc(X(i),Y2(w1[i]),3.5,0,7);c.fill()}}
+ c.fillStyle='#8b98a5';const every=Math.max(1,Math.ceil(show.length/(PW/70)));show.forEach((b,k)=>{if(k%every===0&&k>0)c.fillText(hm(b.t),X(s0+k)-12,H-3)});
+}
+
+function tick(){try{trimTrades();renderTop();const r=renderTugs();renderVerdict(r);renderBook();renderTape();renderChart();renderProfile();renderTV()}catch(e){console.error(e)}}
 buildTugs();
 $('src').addEventListener('change',connect);
 $('span').addEventListener('change',tick);
 $('thr').addEventListener('input',renderTape);
+for(const id of ['tvch','tvvp'])$(id).addEventListener('change',tick);
+try{const o=localStorage.getItem('vof_tvoff');if(o)$('tvoff').value=o}catch(e){}
+$('tvoff').addEventListener('input',()=>{try{localStorage.setItem('vof_tvoff',$('tvoff').value)}catch(e){};tick()});
 window.addEventListener('resize',tick);
 setInterval(tick,700);
 connect();
